@@ -1,4 +1,5 @@
 import { db, sql } from "@github-rpg/db";
+import { encrypt, decrypt } from "../../infrastructure/auth/encryption";
 
 interface UserRow {
   id: string;
@@ -21,7 +22,12 @@ export async function findUserByGithubId(githubId: number): Promise<UserRow | nu
     return null;
   }
 
-  return result[0] as unknown as UserRow;
+  const row = result[0] as unknown as UserRow;
+  // Decrypt access_token before returning
+  if (row.access_token) {
+    row.access_token = decrypt(row.access_token);
+  }
+  return row;
 }
 
 export async function upsertUser(params: {
@@ -30,9 +36,12 @@ export async function upsertUser(params: {
   avatarUrl: string;
   accessToken: string;
 }): Promise<UserRow> {
+  // Encrypt access_token before storing
+  const encryptedToken = encrypt(params.accessToken);
+
   const result = await db.execute(sql`
     INSERT INTO users (github_id, username, avatar_url, access_token)
-    VALUES (${params.githubId}, ${params.username}, ${params.avatarUrl}, ${params.accessToken})
+    VALUES (${params.githubId}, ${params.username}, ${params.avatarUrl}, ${encryptedToken})
     ON CONFLICT (github_id) DO UPDATE SET
       username = EXCLUDED.username,
       avatar_url = EXCLUDED.avatar_url,
@@ -41,5 +50,10 @@ export async function upsertUser(params: {
     RETURNING id, github_id, username, avatar_url, access_token, created_at, updated_at
   `);
 
-  return result[0] as unknown as UserRow;
+  const row = result[0] as unknown as UserRow;
+  // Decrypt access_token in the returned row
+  if (row.access_token) {
+    row.access_token = decrypt(row.access_token);
+  }
+  return row;
 }

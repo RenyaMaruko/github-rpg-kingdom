@@ -4,11 +4,17 @@ import {
   getGitHubUser,
 } from "../../infrastructure/github/github-oauth";
 import { createJWT } from "../../infrastructure/auth/jwt";
+import { saveOAuthState, verifyAndConsumeOAuthState } from "../../infrastructure/auth/state-store";
 import { upsertUser } from "./auth.repository";
 
 export function generateAuthUrl(): string {
   const state = crypto.randomUUID();
+  saveOAuthState(state);
   return getGitHubAuthUrl(state);
+}
+
+export function verifyOAuthState(state: string): boolean {
+  return verifyAndConsumeOAuthState(state);
 }
 
 export async function handleOAuthCallback(code: string): Promise<{

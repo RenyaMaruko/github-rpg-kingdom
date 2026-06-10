@@ -1,4 +1,4 @@
-import { useAuth } from "../../auth/hooks/useAuth";
+import { useAuth } from "../../../lib/useAuth";
 import { removeToken } from "../../../lib/auth";
 import { useNavigate } from "@tanstack/react-router";
 
