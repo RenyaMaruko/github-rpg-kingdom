@@ -3,12 +3,14 @@ import { removeToken } from "../../../lib/auth";
 import { useNavigate } from "@tanstack/react-router";
 import { useSync } from "../hooks/useSync";
 import { useActivitySummary } from "../hooks/useActivitySummary";
+import { useCharacter, CharacterCard } from "../../character";
 
 export function DashboardPage() {
   const { user, isLoading: isAuthLoading } = useAuth();
   const navigate = useNavigate();
   const { syncStatus, isLoading: isSyncCheckLoading, isSyncing, isCompleted, isError, errorMessage, retry } = useSync();
   const { data: summary } = useActivitySummary(isCompleted);
+  const { data: character } = useCharacter(isCompleted);
 
   const handleLogout = () => {
     removeToken();
@@ -273,102 +275,137 @@ export function DashboardPage() {
               Dashboard
             </h2>
 
-            {/* User Profile Card */}
+            {/* Main Dashboard Grid: Character Card (left) + Right Column */}
             <div
               style={{
-                backgroundColor: "#ffffff",
-                border: "1px solid #e9ebee",
-                borderRadius: "14px",
-                padding: "18px",
-                boxShadow:
-                  "0 1px 2px rgba(28,40,52,.05), 0 6px 20px rgba(28,40,52,.05)",
-                marginBottom: "18px",
+                display: "grid",
+                gridTemplateColumns: "300px 1fr",
+                gap: "18px",
+                alignItems: "start",
               }}
             >
-              {user ? (
-                <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-                  <img
-                    src={user.avatarUrl}
-                    alt={user.username}
+              {/* Character Card */}
+              {character && (
+                <CharacterCard character={character} />
+              )}
+
+              {/* Right Column */}
+              <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
+                {/* Activity Summary */}
+                {summary && (
+                  <div
+                    data-testid="activity-summary"
                     style={{
-                      width: "64px",
-                      height: "64px",
-                      borderRadius: "50%",
+                      backgroundColor: "#ffffff",
                       border: "1px solid #e9ebee",
+                      borderRadius: "14px",
+                      padding: "18px",
+                      boxShadow: "0 1px 2px rgba(28,40,52,.05), 0 6px 20px rgba(28,40,52,.05)",
                     }}
-                  />
-                  <div>
-                    <p
-                      style={{
-                        fontSize: "18px",
-                        fontWeight: 700,
-                        color: "#2c3744",
-                        margin: "0 0 4px 0",
-                      }}
-                    >
-                      {user.username}
-                    </p>
-                    <p
+                  >
+                    <div
                       style={{
                         fontSize: "13px",
-                        color: "#919ba6",
-                        margin: 0,
+                        fontWeight: 700,
+                        color: "#4a5663",
+                        letterSpacing: "0.3px",
+                        marginBottom: "12px",
                       }}
                     >
-                      Welcome to GitHub RPG Kingdom!
-                    </p>
+                      ACTIVITY SUMMARY
+                    </div>
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(4, 1fr)",
+                        gap: "12px",
+                      }}
+                    >
+                      <SummaryCard
+                        label="Commits"
+                        value={summary.totalCommits}
+                        color="#4a8fd6"
+                        exp={summary.totalCommits * 10}
+                        testId="summary-commits"
+                      />
+                      <SummaryCard
+                        label="PRs"
+                        value={summary.totalPRsCreated + summary.totalPRsMerged}
+                        color="#e2883a"
+                        exp={summary.totalPRsCreated * 50 + summary.totalPRsMerged * 100}
+                        testId="summary-prs-created"
+                      />
+                      <SummaryCard
+                        label="Issues"
+                        value={summary.totalIssues}
+                        color="#c9a23f"
+                        exp={summary.totalIssues * 30}
+                        testId="summary-issues"
+                      />
+                      <SummaryCard
+                        label="Reviews"
+                        value={summary.totalReviews}
+                        color="#7d8a97"
+                        exp={summary.totalReviews * 20}
+                        testId="summary-reviews"
+                      />
+                    </div>
                   </div>
-                </div>
-              ) : (
-                <p style={{ color: "#919ba6", fontSize: "13px" }}>
-                  Unable to retrieve user information.
-                </p>
-              )}
-            </div>
+                )}
 
-            {/* Activity Summary Cards */}
-            {summary && (
-              <div
-                data-testid="activity-summary"
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-                  gap: "12px",
-                  marginBottom: "18px",
-                }}
-              >
-                <SummaryCard
-                  label="Total Commits"
-                  value={summary.totalCommits}
-                  color="#4a8fd6"
-                  testId="summary-commits"
-                />
-                <SummaryCard
-                  label="PRs Created"
-                  value={summary.totalPRsCreated}
-                  color="#e2883a"
-                  testId="summary-prs-created"
-                />
-                <SummaryCard
-                  label="PRs Merged"
-                  value={summary.totalPRsMerged}
-                  color="#3a9d52"
-                  testId="summary-prs-merged"
-                />
-                <SummaryCard
-                  label="Reviews"
-                  value={summary.totalReviews}
-                  color="#7d8a97"
-                  testId="summary-reviews"
-                />
-                <SummaryCard
-                  label="Issues"
-                  value={summary.totalIssues}
-                  color="#c9a23f"
-                  testId="summary-issues"
-                />
+                {/* User Profile Card */}
+                <div
+                  style={{
+                    backgroundColor: "#ffffff",
+                    border: "1px solid #e9ebee",
+                    borderRadius: "14px",
+                    padding: "18px",
+                    boxShadow:
+                      "0 1px 2px rgba(28,40,52,.05), 0 6px 20px rgba(28,40,52,.05)",
+                  }}
+                >
+                  {user ? (
+                    <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+                      <img
+                        src={user.avatarUrl}
+                        alt={user.username}
+                        style={{
+                          width: "64px",
+                          height: "64px",
+                          borderRadius: "50%",
+                          border: "1px solid #e9ebee",
+                        }}
+                      />
+                      <div>
+                        <p
+                          style={{
+                            fontSize: "18px",
+                            fontWeight: 700,
+                            color: "#2c3744",
+                            margin: "0 0 4px 0",
+                          }}
+                        >
+                          {user.username}
+                        </p>
+                        <p
+                          style={{
+                            fontSize: "13px",
+                            color: "#919ba6",
+                            margin: 0,
+                          }}
+                        >
+                          Welcome to GitHub RPG Kingdom!
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <p style={{ color: "#919ba6", fontSize: "13px" }}>
+                      Unable to retrieve user information.
+                    </p>
+                  )}
+                </div>
               </div>
-            )}
+            </div>
           </>
         )}
       </main>
@@ -380,64 +417,73 @@ function SummaryCard({
   label,
   value,
   color,
+  exp,
   testId,
 }: {
   label: string;
   value: number;
   color: string;
+  exp: number;
   testId: string;
 }) {
   return (
     <div
       data-testid={testId}
       style={{
-        backgroundColor: "#ffffff",
         border: "1px solid #e9ebee",
-        borderRadius: "14px",
-        padding: "18px",
-        boxShadow:
-          "0 1px 2px rgba(28,40,52,.05), 0 6px 20px rgba(28,40,52,.05)",
+        borderRadius: "11px",
+        padding: "12px 13px",
       }}
     >
       <div
         style={{
           display: "flex",
           alignItems: "center",
-          gap: "8px",
-          marginBottom: "8px",
+          justifyContent: "space-between",
+          color: "#919ba6",
+          fontSize: "11.5px",
+          fontWeight: 500,
         }}
       >
+        <span>{label}</span>
         <div
           style={{
-            width: "10px",
-            height: "10px",
-            borderRadius: "50%",
+            width: "26px",
+            height: "26px",
+            borderRadius: "8px",
             backgroundColor: color,
-          }}
-        />
-        <span
-          style={{
-            fontSize: "13px",
-            fontWeight: 700,
-            color: "#4a5663",
-            letterSpacing: "0.3px",
+            display: "grid",
+            placeItems: "center",
           }}
         >
-          {label}
-        </span>
+          <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
+            <circle cx="7.5" cy="7.5" r="5" fill="none" stroke="#ffffff" strokeWidth="1.5" />
+            <circle cx="7.5" cy="7.5" r="2" fill="#ffffff" />
+          </svg>
+        </div>
       </div>
       <p
         style={{
           fontSize: "26px",
           fontWeight: 900,
           color: "#2c3744",
-          margin: 0,
+          margin: "8px 0 6px",
+          letterSpacing: "0.3px",
           fontFamily: "'Outfit', 'Noto Sans JP', sans-serif",
           fontFeatureSettings: '"tnum"',
         }}
       >
         {value.toLocaleString()}
       </p>
+      <div
+        style={{
+          fontSize: "12px",
+          fontWeight: 700,
+          color: "#3a9d52",
+        }}
+      >
+        +{exp.toLocaleString()} EXP
+      </div>
     </div>
   );
 }
