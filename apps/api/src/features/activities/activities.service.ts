@@ -32,9 +32,13 @@ export function getSyncStatus(userId: string): SyncStatus {
 /**
  * Callback type for post-sync processing.
  * The route layer passes this to avoid cross-feature imports.
+ *
+ * Receives userId, username, and the activity summary so that
+ * downstream features (character, village) can be generated/updated.
  */
 export type OnSyncComplete = (
   userId: string,
+  username: string,
   summary: ActivitySummary
 ) => Promise<void>;
 
@@ -69,10 +73,10 @@ export async function triggerInitialSync(
     const summary = await getActivitySummary(userId);
 
     // Run post-sync callback even for already-synced users
-    // to ensure character is generated
+    // to ensure character and village are generated
     if (onSyncComplete) {
       try {
-        await onSyncComplete(userId, summary);
+        await onSyncComplete(userId, username, summary);
       } catch (err) {
         console.error("Post-sync callback error (existing data):", err);
       }
@@ -153,10 +157,10 @@ async function performSync(
   // Get summary from DB (to ensure consistency)
   const summary = await getActivitySummary(userId);
 
-  // Run post-sync callback (e.g., character generation)
+  // Run post-sync callback (e.g., character and village generation)
   if (onSyncComplete) {
     try {
-      await onSyncComplete(userId, summary);
+      await onSyncComplete(userId, username, summary);
     } catch (err) {
       console.error("Post-sync callback error:", err);
       // Don't fail the sync itself if callback fails

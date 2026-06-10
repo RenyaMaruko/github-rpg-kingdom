@@ -1,0 +1,20 @@
+import { pgTable, uuid, varchar, integer, timestamp } from "drizzle-orm/pg-core";
+import { users } from "./users";
+
+export const villages = pgTable("villages", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" })
+    .unique(),
+  name: varchar("name", { length: 255 }).notNull(),
+  level: integer("level").notNull().default(1),
+  population: integer("population").notNull().default(1),
+  smithyLevel: integer("smithy_level").notNull().default(1),
+  houseLevel: integer("house_level").notNull().default(1),
+  castleLevel: integer("castle_level").notNull().default(1),
+  farmLevel: integer("farm_level").notNull().default(1),
+  libraryLevel: integer("library_level").notNull().default(1),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});

@@ -6,6 +6,8 @@ import { usersRoute } from "./features/users/users.route";
 import { createActivitiesRoute } from "./features/activities/activities.route";
 import { charactersRoute } from "./features/characters/characters.route";
 import { generateOrUpdateCharacter } from "./features/characters/characters.service";
+import { villagesRoute } from "./features/villages/villages.route";
+import { generateOrUpdateVillage } from "./features/villages/villages.service";
 
 export function createApp() {
   const app = new Hono();
@@ -22,17 +24,20 @@ export function createApp() {
   app.get("/", (c) => c.json({ message: "GitHub RPG Kingdom API" }));
 
   // Wire cross-feature dependencies at the composition root.
-  // The activities route receives a callback for post-sync character generation,
+  // The activities route receives a callback for post-sync processing,
   // avoiding direct feature-to-feature imports within the activities feature.
-  const activitiesRoute = createActivitiesRoute(async (userId, summary) => {
+  // Both character and village are generated/updated after sync completes.
+  const activitiesRoute = createActivitiesRoute(async (userId, username, summary) => {
     await generateOrUpdateCharacter(userId, summary);
+    await generateOrUpdateVillage(userId, username, summary);
   });
 
   const routes = app
     .route("/auth", authRoute)
     .route("/users", usersRoute)
     .route("/activities", activitiesRoute)
-    .route("/characters", charactersRoute);
+    .route("/characters", charactersRoute)
+    .route("/villages", villagesRoute);
 
   return routes;
 }

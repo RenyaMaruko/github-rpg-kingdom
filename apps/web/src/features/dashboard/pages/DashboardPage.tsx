@@ -4,6 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useSync } from "../hooks/useSync";
 import { useActivitySummary } from "../hooks/useActivitySummary";
 import { useCharacter, CharacterCard } from "../../character";
+import { useVillage, VillageCard } from "../../village";
 
 export function DashboardPage() {
   const { user, isLoading: isAuthLoading } = useAuth();
@@ -11,6 +12,7 @@ export function DashboardPage() {
   const { syncStatus, isLoading: isSyncCheckLoading, isSyncing, isCompleted, isError, errorMessage, retry } = useSync();
   const { data: summary } = useActivitySummary(isCompleted);
   const { data: character } = useCharacter(isCompleted);
+  const { data: village } = useVillage(isCompleted);
 
   const handleLogout = () => {
     removeToken();
@@ -351,6 +353,11 @@ export function DashboardPage() {
                       />
                     </div>
                   </div>
+                )}
+
+                {/* Village Card */}
+                {village && (
+                  <VillageCard village={village} />
                 )}
 
                 {/* User Profile Card */}
