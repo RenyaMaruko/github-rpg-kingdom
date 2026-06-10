@@ -6,6 +6,7 @@ import {
   Outlet,
 } from "@tanstack/react-router";
 import { isAuthenticated } from "../lib/auth";
+import { LandingPage } from "../features/landing";
 import { LoginPage } from "../features/auth/pages/LoginPage";
 import { AuthCallbackPage } from "../features/auth/pages/AuthCallbackPage";
 import { DashboardPage } from "../features/dashboard/pages/DashboardPage";
@@ -14,6 +15,11 @@ const rootRoute = createRootRoute({
   component: () => <Outlet />,
 });
 
+/**
+ * Index route ("/"):
+ * - Authenticated users are redirected to /dashboard
+ * - Unauthenticated users see the landing page
+ */
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
@@ -21,8 +27,8 @@ const indexRoute = createRoute({
     if (isAuthenticated()) {
       throw redirect({ to: "/dashboard" });
     }
-    throw redirect({ to: "/login" });
   },
+  component: LandingPage,
 });
 
 const loginRoute = createRoute({
@@ -47,7 +53,7 @@ const dashboardRoute = createRoute({
   path: "/dashboard",
   beforeLoad: () => {
     if (!isAuthenticated()) {
-      throw redirect({ to: "/login" });
+      throw redirect({ to: "/" });
     }
   },
   component: DashboardPage,

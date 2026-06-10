@@ -35,6 +35,17 @@ export async function fetchHasData(): Promise<{ hasData: boolean }> {
 }
 
 /**
+ * Trigger a refresh of GitHub activity data (re-sync).
+ */
+export async function triggerRefresh(): Promise<SyncStatus> {
+  const res = await client.activities.refresh.$post();
+  if (!res.ok) {
+    throw new Error(`API error: ${res.status}`);
+  }
+  return (await res.json()) as SyncStatus;
+}
+
+/**
  * Get the user's activity summary.
  */
 export async function fetchActivitySummary(): Promise<ActivitySummary> {

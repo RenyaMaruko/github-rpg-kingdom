@@ -3,6 +3,7 @@ import { authMiddleware } from "../../middleware/auth.middleware";
 import { getUserAccessToken } from "../../infrastructure/auth/user-credentials";
 import {
   triggerInitialSync,
+  triggerRefreshSync,
   getSyncStatus,
   checkHasData,
   getUserActivitySummary,
@@ -67,6 +68,44 @@ export function createActivitiesRoute(onSyncComplete?: OnSyncComplete) {
       const user = c.get("user");
       const status = getSyncStatus(user.sub);
       return c.json(status);
+    })
+    /**
+     * POST /activities/refresh
+     * Trigger a refresh of GitHub data (re-sync for users who already have data).
+     * This is used by the dashboard "update" button and the background sync job.
+     */
+    .post("/refresh", authMiddleware, async (c) => {
+      const user = c.get("user");
+
+      try {
+        const accessToken = await getUserAccessToken(user.sub);
+        if (!accessToken) {
+          return c.json(
+            {
+              status: "error" as const,
+              message: "No access token found. Please re-login.",
+            },
+            401
+          );
+        }
+
+        const status = await triggerRefreshSync(
+          user.sub,
+          accessToken,
+          user.username,
+          onSyncComplete
+        );
+        return c.json(status);
+      } catch (error) {
+        console.error("Refresh trigger error:", error);
+        return c.json(
+          {
+            status: "error" as const,
+            message: "Failed to trigger refresh",
+          },
+          500
+        );
+      }
     })
     /**
      * GET /activities/has-data

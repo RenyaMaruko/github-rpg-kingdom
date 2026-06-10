@@ -176,6 +176,45 @@ async function performSync(
 }
 
 /**
+ * Trigger a refresh sync for a user who already has data.
+ * This re-fetches GitHub data and updates the DB.
+ * Used by the dashboard "update" button and background sync.
+ */
+export async function triggerRefreshSync(
+  userId: string,
+  accessToken: string,
+  username: string,
+  onSyncComplete?: OnSyncComplete
+): Promise<SyncStatus> {
+  // Check if already syncing
+  const currentStatus = syncStatusMap.get(userId);
+  if (currentStatus?.status === "syncing") {
+    return currentStatus;
+  }
+
+  // Set syncing status
+  const syncingStatus: SyncStatus = {
+    status: "syncing",
+    message: "Refreshing GitHub data...",
+  };
+  syncStatusMap.set(userId, syncingStatus);
+
+  // Start background refresh
+  performSync(userId, accessToken, username, onSyncComplete).catch((error) => {
+    console.error(`Refresh failed for user ${userId}:`, error);
+    const errorMessage =
+      error instanceof Error ? error.message : "Unknown error";
+
+    syncStatusMap.set(userId, {
+      status: "error",
+      message: `Refresh failed: ${errorMessage}`,
+    });
+  });
+
+  return syncingStatus;
+}
+
+/**
  * Get the activity summary for a user from DB.
  */
 export async function getUserActivitySummary(
