@@ -1,0 +1,8 @@
+node_modules
+dist
+.turbo
+.env
+.DS_Store
+*.log
+.agents/
+.claude/skills/

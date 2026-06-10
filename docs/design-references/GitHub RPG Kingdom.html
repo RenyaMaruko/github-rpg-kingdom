@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GitHub RPG Kingdom — ダッシュボード</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eceef0;
+    --sidebar:#2c3a49;
+    --card:#ffffff;
+    --ink:#2c3744;
+    --ink-soft:#4a5663;
+    --muted:#919ba6;
+    --line:#e9ebee;
+    --line-soft:#f1f2f4;
+    --cream:#b89a5e;
+    --cream-soft:#f7f1e3;
+    --cream-line:#e3d3a8;
+    --green:#3a9d52;
+    --green-soft:#eaf5ec;
+    --exp:#5aa6cf;
+    --exp2:#69b98f;
+    --flame:#e2883a;
+    --hl:#e7f1fb;
+    --hl-line:#bcd9f3;
+    --shadow:0 1px 2px rgba(28,40,52,.05), 0 6px 20px rgba(28,40,52,.05);
+    --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);}
+  body{
+    font-family:"Noto Sans JP",system-ui,sans-serif;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    padding:22px;
+    line-height:1.45;
+  }
+  .num{font-family:"Outfit","Noto Sans JP",sans-serif;font-feature-settings:"tnum";}
+  .wrap{max-width:1320px;margin:0 auto;display:flex;flex-direction:column;gap:18px;}
+
+  /* ============ TOP PANEL : sidebar + dashboard ============ */
+  .panel{
+    display:grid;grid-template-columns:236px 1fr;
+    background:var(--card);border-radius:18px;overflow:hidden;
+    box-shadow:var(--shadow);border:1px solid var(--line);
+  }
+
+  /* ---- sidebar ---- */
+  .side{background:var(--sidebar);color:#cfd8e1;padding:20px 16px;display:flex;flex-direction:column;}
+  .brand{display:flex;align-items:center;gap:11px;padding:4px 6px 18px;}
+  .brand .logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(160deg,#3d4f60,#26323e);display:grid;place-items:center;border:1px solid #4a5d6e;}
+  .brand .logo svg{width:22px;height:22px;color:#e9d9a6;}
+  .brand b{color:#fff;font-weight:700;font-size:15px;line-height:1.2;letter-spacing:.2px;}
+  .nav{display:flex;flex-direction:column;gap:3px;margin-top:6px;}
+  .nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:#aeb9c4;font-size:14px;font-weight:500;text-decoration:none;transition:.15s;}
+  .nav a svg{width:18px;height:18px;flex:none;}
+  .nav a:hover{background:#36465a;color:#e6edf3;}
+  .nav a.on{background:#e9edf1;color:#26323e;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.18);}
+  .side .spacer{flex:1;}
+  .me{display:flex;align-items:center;gap:11px;padding:11px 8px;border-top:1px solid #3a4a5b;margin-top:8px;}
+  .me .av{width:36px;height:36px;border-radius:50%;overflow:hidden;flex:none;border:2px solid #54667a;}
+  .me .av .ph{width:100%;height:100%;}
+  .me .nm{font-size:13px;color:#e6edf3;font-weight:700;line-height:1.2;}
+  .me .lv{font-size:11px;color:#8b97a3;}
+
+  /* ---- dashboard ---- */
+  .dash{padding:22px 24px 26px;}
+  .dash-head{display:flex;align-items:center;gap:12px;margin-bottom:18px;}
+  .dash-head h1{font-size:23px;font-weight:900;letter-spacing:.3px;display:flex;align-items:center;gap:9px;}
+  .dash-head h1 .leaf{color:var(--green);font-size:19px;}
+  .dash-head .sub{color:var(--muted);font-size:13px;display:flex;align-items:center;gap:6px;}
+  .dash-head .right{margin-left:auto;display:flex;align-items:center;gap:14px;}
+  .updated{color:var(--muted);font-size:12px;}
+  .updated b{color:var(--ink-soft);font-weight:500;}
+  .btn-refresh{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--cream-line);background:var(--cream-soft);color:#876f38;font-size:13px;font-weight:700;padding:7px 14px;border-radius:9px;cursor:pointer;transition:.15s;}
+  .btn-refresh:hover{background:#f1e8d2;}
+  .btn-refresh svg{width:14px;height:14px;}
+
+  .dash-grid{display:grid;grid-template-columns:300px 1fr;gap:18px;align-items:start;}
+
+  /* card primitive */
+  .card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);}
+  .card-pad{padding:18px;}
+  .card-t{font-size:13px;font-weight:700;color:var(--ink-soft);letter-spacing:.3px;white-space:nowrap;}
+
+  /* character card */
+  .char{padding:18px;display:flex;flex-direction:column;}
+  .char .top{display:flex;justify-content:space-between;align-items:flex-start;}
+  .char .lvl{text-align:right;}
+  .char .lvl .big{font-size:34px;font-weight:900;line-height:1;letter-spacing:.5px;}
+  .char .lvl .big small{font-size:16px;color:var(--muted);font-weight:700;margin-right:2px;}
+  .char .lvl .job{font-size:12px;color:var(--muted);margin-top:4px;}
+  .portrait{width:100%;aspect-ratio:1/1.08;border-radius:11px;margin:6px 0 12px;}
+  .exp{margin-bottom:2px;}
+  .exp .row{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:5px;}
+  .exp .row .v{font-weight:700;color:var(--ink-soft);}
+  .bar{height:8px;border-radius:6px;background:#eef0f2;overflow:hidden;}
+  .bar > i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--exp),var(--exp2));}
+  .stats{display:flex;flex-direction:column;gap:9px;margin:14px 0 4px;}
+  .stats .s{display:flex;align-items:center;gap:9px;font-size:13px;}
+  .stats .s .ic{width:17px;height:17px;flex:none;}
+  .stats .s .lb{color:var(--ink-soft);}
+  .stats .s .val{margin-left:auto;font-weight:700;}
+  .btn-line{margin-top:14px;width:100%;border:1px solid var(--cream-line);background:#fff;color:#8a7338;font-size:13px;font-weight:700;padding:11px;border-radius:10px;cursor:pointer;transition:.15s;}
+  .btn-line:hover{background:var(--cream-soft);}
+
+  /* right column */
+  .rcol{display:flex;flex-direction:column;gap:18px;}
+
+  /* activity summary */
+  .summary .card-t{margin-bottom:12px;}
+  .sum-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+  .sum{border:1px solid var(--line);border-radius:11px;padding:12px 13px;}
+  .sum .h{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:11.5px;font-weight:500;}
+  .sum .ico{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;}
+  .sum .ico svg{width:15px;height:15px;color:#fff;}
+  .sum .n{font-size:26px;font-weight:900;margin:8px 0 6px;letter-spacing:.3px;}
+  .sum .exp{font-size:12px;font-weight:700;color:var(--green);}
+  .ic-commit{background:#4a8fd6;}
+  .ic-pr{background:#e2883a;}
+  .ic-iss{background:#c9a23f;}
+  .ic-rev{background:#7d8a97;}
+
+  /* contribution graph */
+  .contrib .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px;}
+  .contrib .streak{color:var(--flame);font-weight:700;font-size:13px;display:flex;align-items:center;gap:5px;white-space:nowrap;}
+  .months{display:flex;font-size:10.5px;color:var(--muted);margin-left:30px;gap:0;}
+  .months span{flex:1;}
+  .graph{display:flex;gap:9px;margin-top:5px;}
+  .daylabels{display:flex;flex-direction:column;justify-content:space-between;font-size:10px;color:var(--muted);padding:13px 0;}
+  .cells{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);gap:3px;flex:1;}
+  .cells i{width:100%;aspect-ratio:1;border-radius:2.5px;background:#ebedf0;}
+
+  /* recent + quick */
+  .botgrid{display:grid;grid-template-columns:1fr 270px;gap:18px;align-items:stretch;}
+  .recent .card-t{margin-bottom:12px;}
+  .rlist{display:flex;flex-direction:column;}
+  .rlist .it{display:flex;align-items:center;gap:11px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:13px;}
+  .rlist .it:last-child{border-bottom:0;}
+  .rlist .it .dot{width:15px;height:15px;flex:none;color:var(--green);}
+  .rlist .it .txt{color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .rlist .it .txt code{font-family:"Outfit",monospace;color:#5a6675;}
+  .rlist .it .g{margin-left:auto;color:var(--green);font-weight:700;font-size:12px;white-space:nowrap;}
+  .rlist .it .ago{color:var(--muted);font-size:11px;width:52px;text-align:right;white-space:nowrap;}
+
+  .quick .card-t{margin-bottom:12px;}
+  .qbtns{display:flex;flex-direction:column;gap:12px;}
+  .qbtn{position:relative;border-radius:11px;overflow:hidden;height:100px;border:1px solid var(--line);cursor:pointer;display:flex;align-items:flex-end;}
+  .qbtn .lab{position:relative;z-index:2;color:#fff;font-weight:700;font-size:14px;padding:11px 14px;display:flex;align-items:center;gap:8px;text-shadow:0 1px 3px rgba(0,0,0,.5);}
+  .qbtn::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(20,30,25,.55),rgba(20,30,25,0) 60%);z-index:1;}
+  .qbtn:hover{box-shadow:0 4px 14px rgba(0,0,0,.14);}
+
+  /* ============ FEATURE ROW (5 cards) ============ */
+  .features{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;}
+  .feat{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);display:flex;flex-direction:column;}
+  .feat .ft-h{margin-bottom:14px;}
+  .feat .ft-h h3{font-size:18px;font-weight:900;letter-spacing:.3px;}
+  .feat .ft-h p{font-size:12px;color:var(--muted);margin-top:3px;}
+
+  /* village */
+  .village-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+  .bld{display:flex;flex-direction:column;gap:5px;}
+  .bld .pic{aspect-ratio:1/.82;border-radius:9px;}
+  .bld .nm{font-size:11px;color:var(--ink-soft);text-align:center;font-weight:500;}
+  .bld .nm b{color:var(--cream);font-weight:700;}
+
+  /* resources */
+  .res-list{display:flex;flex-direction:column;gap:11px;flex:1;}
+  .res{display:flex;align-items:center;gap:9px;font-size:13px;}
+  .res .ic{width:18px;height:18px;flex:none;}
+  .res .nm{color:var(--ink-soft);}
+  .res .v{margin-left:auto;font-weight:700;white-space:nowrap;}
+  .res .v small{color:var(--muted);font-weight:500;font-size:11px;}
+  .upg{margin-top:14px;border:1px solid var(--cream-line);background:linear-gradient(180deg,#fdfaf2,#faf4e6);border-radius:11px;padding:13px;}
+  .upg .uh{display:flex;align-items:center;gap:9px;margin-bottom:9px;}
+  .upg .uh .th{width:34px;height:34px;border-radius:8px;flex:none;}
+  .upg .uh .nm{font-weight:700;font-size:13px;}
+  .upg .uh .nm b{color:var(--cream);}
+  .upg .desc{font-size:11px;color:var(--ink-soft);line-height:1.6;}
+  .upg .eff{font-size:11px;color:var(--green);font-weight:700;margin-top:6px;}
+  .upg .ucard{margin-top:11px;background:#fff;border:1px solid var(--cream-line);border-radius:9px;padding:10px;}
+  .upg .ucard .ut{font-size:11px;color:var(--muted);font-weight:700;margin-bottom:7px;}
+  .upg .ucard .cost{display:flex;gap:16px;font-size:13px;font-weight:700;}
+  .upg .ucard .cost span{display:flex;align-items:center;gap:5px;}
+  .upg .ucard .cost .dot{width:14px;height:14px;border-radius:50%;}
+  .upg .ucard .timer{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;margin-top:8px;}
+
+  /* ranking */
+  .rk-tabs{display:flex;background:#f3f5f7;border-radius:9px;padding:3px;margin-bottom:12px;gap:2px;}
+  .rk-tabs button{flex:1;border:0;background:transparent;font-family:inherit;font-size:11px;font-weight:700;color:var(--muted);padding:7px 2px;border-radius:7px;cursor:pointer;transition:.15s;}
+  .rk-tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1);}
+  .rk-list{display:flex;flex-direction:column;gap:2px;flex:1;}
+  .rk{display:flex;align-items:center;gap:11px;padding:8px 9px;border-radius:9px;font-size:13px;}
+  .rk .rank{width:20px;text-align:center;font-weight:900;color:var(--muted);font-size:13px;}
+  .rk.top1 .rank{color:#d9a93a;}.rk.top2 .rank{color:#9aa6b2;}.rk.top3 .rank{color:#c08a52;}
+  .rk .av{width:26px;height:26px;border-radius:50%;overflow:hidden;flex:none;}
+  .rk .nm{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .rk .lv{margin-left:auto;color:var(--muted);font-weight:700;font-size:12px;white-space:nowrap;padding-left:6px;}
+  .rk.self{background:var(--hl);border:1px solid var(--hl-line);}
+  .rk.self .nm{font-weight:700;}.rk.self .lv{color:var(--ink-soft);}
+  .more{margin-top:12px;width:100%;border:1px solid var(--cream-line);background:#fff;color:#8a7338;font-size:12px;font-weight:700;padding:9px;border-radius:9px;cursor:pointer;transition:.15s;}
+  .more:hover{background:var(--cream-soft);}
+
+  /* achievements */
+  .ach-list{display:flex;flex-direction:column;gap:11px;flex:1;}
+  .ach{display:flex;align-items:center;gap:11px;}
+  .ach .badge{width:38px;height:38px;border-radius:10px;flex:none;display:grid;place-items:center;}
+  .ach .badge svg{width:20px;height:20px;color:#fff;}
+  .ach .body{flex:1;min-width:0;}
+  .ach .body .t{font-size:13px;font-weight:700;}
+  .ach .body .d{font-size:11px;color:var(--muted);}
+  .ach .st{text-align:right;white-space:nowrap;}
+  .ach .st .done{color:var(--green);font-weight:700;font-size:12px;}
+  .ach .st .date{color:var(--muted);font-size:10.5px;}
+  .ach .st .prog{color:var(--muted);font-weight:700;font-size:12px;}
+  .ach.locked .badge{filter:grayscale(.5);opacity:.65;}
+
+  /* avatar */
+  .ava-stage{display:grid;grid-template-columns:46px 1fr 46px;gap:9px;align-items:center;margin-bottom:12px;}
+  .slotcol{display:flex;flex-direction:column;gap:9px;}
+  .slot{width:46px;height:46px;border-radius:10px;border:1px solid var(--line);background:#f7f8f9;display:grid;place-items:center;}
+  .slot svg{width:20px;height:20px;color:#aeb6bf;}
+  .ava-portrait{aspect-ratio:1/1.18;border-radius:11px;}
+  .ava-tabs{display:flex;gap:18px;justify-content:center;border-bottom:1px solid var(--line);margin-bottom:12px;}
+  .ava-tabs button{border:0;background:0;font-family:inherit;font-size:12px;font-weight:700;color:var(--muted);padding:6px 2px 9px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;}
+  .ava-tabs button.on{color:var(--ink);border-color:var(--cream);}
+  .ava-items{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
+  .ava-items .slot{width:100%;height:auto;aspect-ratio:1;}
+
+  /* ============ GAME FLOW ============ */
+  .flow{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:20px 24px 22px;}
+  .flow > h2{font-size:17px;font-weight:900;margin-bottom:16px;}
+  .flow-row{display:flex;align-items:center;gap:6px;}
+  .step{flex:1;display:flex;align-items:center;gap:13px;}
+  .step .ic{width:48px;height:48px;border-radius:12px;flex:none;display:grid;place-items:center;background:#f4f6f8;border:1px solid var(--line);}
+  .step .ic svg{width:25px;height:25px;}
+  .step .tx .t{font-size:13.5px;font-weight:700;}
+  .step .tx .t b{color:var(--cream);}
+  .step .tx .d{font-size:11.5px;color:var(--muted);margin-top:2px;}
+  .arrow{color:#cdd4db;flex:none;}
+  .arrow svg{width:20px;height:20px;display:block;}
+
+  /* placeholder art */
+  .ph{
+    background-color:#eef0f2;
+    background-image:repeating-linear-gradient(45deg,#e6e9ec 0 7px,#eef1f4 7px 14px);
+    display:grid;place-items:center;color:#a7afb8;
+    font-family:"Outfit",monospace;font-size:9.5px;font-weight:600;letter-spacing:.4px;text-align:center;
+    border:1px solid #e2e6ea;line-height:1.2;padding:4px;
+  }
+  .ph.tinted{background-color:#e9efe9;background-image:repeating-linear-gradient(45deg,#dfe9df 0 7px,#e9efe9 7px 14px);color:#90a193;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===================== TOP PANEL ===================== -->
+  <section class="panel">
+
+    <!-- sidebar -->
+    <aside class="side">
+      <div class="brand">
+        <span class="logo">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 21V9l7-5 7 5v12h-5v-6h-4v6H5z"/><path d="M12 2l1.2 2.2L12 5l-1.2-.8L12 2z"/></svg>
+        </span>
+        <b>GitHub<br>RPG Kingdom</b>
+      </div>
+      <nav class="nav">
+        <a href="#" class="on" data-i="home"></a>
+        <a href="#" data-i="char"></a>
+        <a href="#" data-i="village"></a>
+        <a href="#" data-i="quest"></a>
+        <a href="#" data-i="ach"></a>
+        <a href="#" data-i="rank"></a>
+        <a href="#" data-i="guild"></a>
+        <a href="#" data-i="settings"></a>
+      </nav>
+      <div class="spacer"></div>
+      <div class="me">
+        <span class="av"><span class="ph">avatar</span></span>
+        <div>
+          <div class="nm">yamada-dev</div>
+          <div class="lv num">Lv. 25</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- dashboard -->
+    <div class="dash">
+      <div class="dash-head">
+        <h1><span class="leaf">&#127811;</span>ダッシュボード</h1>
+        <div class="sub">&#9728;&#65039; 今日も素晴らしい冒険だった！</div>
+        <div class="right">
+          <div class="updated">最終更新: <b class="num">2024/05/20 12:00</b></div>
+          <button class="btn-refresh" id="refresh">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>更新
+          </button>
+        </div>
+      </div>
+
+      <div class="dash-grid">
+
+        <!-- character card -->
+        <div class="card char">
+          <div class="top">
+            <span class="card-t">キャラクター</span>
+            <div class="lvl">
+              <div class="big num"><small>Lv.</small>25</div>
+              <div class="job">冒険者</div>
+            </div>
+          </div>
+          <div class="portrait ph">character art<br>(pixel hero)</div>
+          <div class="exp">
+            <div class="row"><span>EXP</span><span class="v num">2350 / 3600</span></div>
+            <div class="bar"><i style="width:65%"></i></div>
+          </div>
+          <div class="stats">
+            <div class="s"><span class="ic" style="color:#e0556b">&#10084;</span><span class="lb">HP</span><span class="val num">320</span></div>
+            <div class="s"><span class="ic" style="color:#5a6b7a">&#9876;</span><span class="lb">攻撃力</span><span class="val num">78</span></div>
+            <div class="s"><span class="ic" style="color:#5a8fd0">&#128214;</span><span class="lb">知力</span><span class="val num">65</span></div>
+            <div class="s"><span class="ic" style="color:#cf9a3f">&#10022;</span><span class="lb">器用さ</span><span class="val num">54</span></div>
+            <div class="s"><span class="ic" style="color:#5aa06a">&#9858;</span><span class="lb">運</span><span class="val num">32</span></div>
+          </div>
+          <button class="btn-line">キャラクター詳細</button>
+        </div>
+
+        <!-- right column -->
+        <div class="rcol">
+
+          <!-- activity summary -->
+          <div class="card card-pad summary">
+            <div class="card-t">今日の活動サマリー</div>
+            <div class="sum-grid">
+              <div class="sum">
+                <div class="h">Commits<span class="ico ic-commit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.5"/><path d="M2 12h6.5M15.5 12H22"/></svg></span></div>
+                <div class="n num">12</div><div class="exp num">+120 EXP</div>
+              </div>
+              <div class="sum">
+                <div class="h">PRマージ<span class="ico ic-pr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="16" r="2.5"/><path d="M6 8.5v7M6 11a8 8 0 0 0 8 5"/></svg></span></div>
+                <div class="n num">3</div><div class="exp num">+300 EXP</div>
+              </div>
+              <div class="sum">
+                <div class="h">Issues解決<span class="ico ic-iss"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/></svg></span></div>
+                <div class="n num">2</div><div class="exp num">+60 EXP</div>
+              </div>
+              <div class="sum">
+                <div class="h">Reviews<span class="ico ic-rev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg></span></div>
+                <div class="n num">5</div><div class="exp num">+100 EXP</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- contribution graph -->
+          <div class="card card-pad contrib">
+            <div class="head">
+              <span class="card-t">貢献グラフ</span>
+              <span class="streak">&#128293; 連続記録 <span class="num">37</span> 日！</span>
+            </div>
+            <div class="months"><span>12月</span><span>1月</span><span>2月</span><span>3月</span><span>4月</span><span>5月</span></div>
+            <div class="graph">
+              <div class="daylabels"><span>Mon</span><span>Wed</span><span>Fri</span></div>
+              <div class="cells" id="cells"></div>
+            </div>
+          </div>
+
+          <!-- recent + quick -->
+          <div class="botgrid">
+            <div class="card card-pad recent">
+              <div class="card-t">最近の活動</div>
+              <div class="rlist">
+                <div class="it"><span class="dot">&#9679;</span><span class="txt">feat: ユーザー認証機能を追加</span><span class="g num">+10 EXP</span><span class="ago">2時間前</span></div>
+                <div class="it"><span class="dot">&#9679;</span><span class="txt">Fix: バグ修正 in <code>payment.service.ts</code></span><span class="g num">+10 EXP</span><span class="ago">5時間前</span></div>
+                <div class="it"><span class="dot">&#9679;</span><span class="txt">Merge pull request #128</span><span class="g num">+100 EXP</span><span class="ago">1日前</span></div>
+                <div class="it"><span class="dot">&#9679;</span><span class="txt">Resolve issue #87</span><span class="g num">+30 EXP</span><span class="ago">2日前</span></div>
+                <div class="it"><span class="dot">&#9679;</span><span class="txt">Review on pull request #126</span><span class="g num">+20 EXP</span><span class="ago">2日前</span></div>
+              </div>
+            </div>
+            <div class="card card-pad quick">
+              <div class="card-t">クイックアクション</div>
+              <div class="qbtns">
+                <div class="qbtn"><span class="ph" style="position:absolute;inset:0;border:0;border-radius:0">quest banner art</span><span class="lab">&#128220; クエスト一覧</span></div>
+                <div class="qbtn"><span class="ph tinted" style="position:absolute;inset:0;border:0;border-radius:0">village banner art</span><span class="lab">&#127960; 村の様子を見る</span></div>
+              </div>
+            </div>
+          </div>
+
+        </div><!-- /rcol -->
+      </div><!-- /dash-grid -->
+    </div><!-- /dash -->
+  </section>
+</div>
+
+<script>
+  // nav labels + icons
+  const NAV = {
+    home:['ダッシュボード','M5 21V11l7-6 7 6v10h-5v-6H10v6H5z'],
+    char:['キャラクター','M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0'],
+    village:['村の様子','M4 21V9l8-5 8 5v12H4zM9 21v-6h6v6'],
+    quest:['クエスト','M6 3h9l3 3v15H6zM9 8h6M9 12h6M9 16h4'],
+    ach:['実績','M12 2l2.6 5.6 6 .8-4.4 4.2 1.1 6L12 16l-5.3 2.6 1.1-6L3.4 8.4l6-.8z'],
+    rank:['ランキング','M4 20V10M10 20V4M16 20v-8M22 20H2'],
+    guild:['ギルド','M12 3l8 3v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z'],
+    settings:['設定','M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM19 12l2 1-2 4-2-1M5 12l-2 1 2 4 2-1M12 3v3M12 18v3']
+  };
+  document.querySelectorAll('.nav a').forEach(a=>{
+    const [label,path]=NAV[a.dataset.i];
+    a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'+label;
+    a.addEventListener('click',e=>{e.preventDefault();document.querySelector('.nav a.on').classList.remove('on');a.classList.add('on');});
+  });
+
+  // contribution graph
+  (function(){
+    const cells=document.getElementById('cells');
+    const greens=['#ebedf0','#ebedf0','#c9e7cc','#9bd3a0','#62b76e','#2f9244'];
+    const weeks=26;
+    for(let i=0;i<weeks*7;i++){
+      const c=document.createElement('i');
+      const r=Math.random();
+      let lvl=0;
+      if(r>0.30)lvl=1; if(r>0.45)lvl=2; if(r>0.62)lvl=3; if(r>0.80)lvl=4; if(r>0.92)lvl=5;
+      c.style.background=greens[lvl];
+      cells.appendChild(c);
+    }
+  })();
+
+  // refresh spin
+  document.getElementById('refresh').addEventListener('click',function(){
+    const ic=this.querySelector('svg');
+    ic.style.transition='transform .6s ease';ic.style.transform='rotate(360deg)';
+    setTimeout(()=>{ic.style.transition='none';ic.style.transform='none';},650);
+  });
+
+  // tabs
+  function tabGroup(sel){document.querySelectorAll(sel).forEach(g=>g.addEventListener('click',function(){
+    this.parentElement.querySelector('.on').classList.remove('on');this.classList.add('on');}));}
+  tabGroup('.rk-tabs button');tabGroup('.ava-tabs button');
+</script>
+</body>
+</html>
