@@ -8,6 +8,20 @@
       "when": 1781102584492,
       "tag": "0000_pale_deathstrike",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1781107076719,
+      "tag": "0001_lowly_khan",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1781108029554,
+      "tag": "0002_closed_morgan_stark",
+      "breakpoints": true
     }
   ]
 }

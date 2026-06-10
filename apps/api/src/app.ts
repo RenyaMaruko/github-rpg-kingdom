@@ -3,6 +3,7 @@ import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 import { authRoute } from "./features/auth/auth.route";
 import { usersRoute } from "./features/users/users.route";
+import { activitiesRoute } from "./features/activities/activities.route";
 
 export function createApp() {
   const app = new Hono();
@@ -20,7 +21,8 @@ export function createApp() {
 
   const routes = app
     .route("/auth", authRoute)
-    .route("/users", usersRoute);
+    .route("/users", usersRoute)
+    .route("/activities", activitiesRoute);
 
   return routes;
 }

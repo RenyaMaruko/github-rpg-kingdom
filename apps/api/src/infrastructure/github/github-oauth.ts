@@ -9,7 +9,7 @@ export function getGitHubAuthUrl(state: string): string {
   const params = new URLSearchParams({
     client_id: GITHUB_CLIENT_ID,
     redirect_uri: process.env.GITHUB_CALLBACK_URL || "http://localhost:3000/auth/callback",
-    scope: "read:user",
+    scope: "read:user repo",
     state,
   });
   return `https://github.com/login/oauth/authorize?${params.toString()}`;

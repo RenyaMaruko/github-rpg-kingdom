@@ -1,0 +1,109 @@
+import { Hono } from "hono";
+import { authMiddleware } from "../../middleware/auth.middleware";
+import { getUserAccessToken } from "../../infrastructure/auth/user-credentials";
+import {
+  triggerInitialSync,
+  getSyncStatus,
+  checkHasData,
+  getUserActivitySummary,
+  getUserRepositoryActivities,
+} from "./activities.service";
+
+export const activitiesRoute = new Hono()
+  /**
+   * POST /activities/sync
+   * Trigger initial sync of GitHub data.
+   * Only runs if no data exists yet (idempotent).
+   */
+  .post("/sync", authMiddleware, async (c) => {
+    const user = c.get("user");
+
+    try {
+      // Get access token from infrastructure layer (not from auth feature)
+      const accessToken = await getUserAccessToken(user.sub);
+      if (!accessToken) {
+        return c.json(
+          {
+            status: "error" as const,
+            message: "No access token found. Please re-login.",
+          },
+          401
+        );
+      }
+
+      // Pass accessToken and username to service to avoid cross-feature imports
+      const status = await triggerInitialSync(
+        user.sub,
+        accessToken,
+        user.username
+      );
+      return c.json(status);
+    } catch (error) {
+      console.error("Sync trigger error:", error);
+      return c.json(
+        {
+          status: "error" as const,
+          message: "Failed to trigger sync",
+        },
+        500
+      );
+    }
+  })
+  /**
+   * GET /activities/sync/status
+   * Check the current sync status.
+   */
+  .get("/sync/status", authMiddleware, (c) => {
+    const user = c.get("user");
+    const status = getSyncStatus(user.sub);
+    return c.json(status);
+  })
+  /**
+   * GET /activities/has-data
+   * Check if the user has any synced activity data.
+   */
+  .get("/has-data", authMiddleware, async (c) => {
+    const user = c.get("user");
+    const hasData = await checkHasData(user.sub);
+    return c.json({ hasData });
+  })
+  /**
+   * GET /activities/summary
+   * Get the user's activity summary totals.
+   */
+  .get("/summary", authMiddleware, async (c) => {
+    const user = c.get("user");
+
+    try {
+      const summary = await getUserActivitySummary(user.sub);
+      return c.json(summary);
+    } catch (error) {
+      console.error("Summary fetch error:", error);
+      return c.json({ error: "Failed to fetch activity summary" }, 500);
+    }
+  })
+  /**
+   * GET /activities/repositories
+   * Get the user's activity data grouped by repository.
+   */
+  .get("/repositories", authMiddleware, async (c) => {
+    const user = c.get("user");
+
+    try {
+      const repos = await getUserRepositoryActivities(user.sub);
+      return c.json(
+        repos.map((r) => ({
+          repositoryName: r.repository_name,
+          isOwnRepo: r.is_own_repo,
+          totalCount: Number(r.total_count),
+          actionTypes: r.action_types.split(","),
+        }))
+      );
+    } catch (error) {
+      console.error("Repository activities fetch error:", error);
+      return c.json(
+        { error: "Failed to fetch repository activities" },
+        500
+      );
+    }
+  });

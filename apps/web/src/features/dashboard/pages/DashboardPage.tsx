@@ -1,17 +1,22 @@
 import { useAuth } from "../../../lib/useAuth";
 import { removeToken } from "../../../lib/auth";
 import { useNavigate } from "@tanstack/react-router";
+import { useSync } from "../hooks/useSync";
+import { useActivitySummary } from "../hooks/useActivitySummary";
 
 export function DashboardPage() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading: isAuthLoading } = useAuth();
   const navigate = useNavigate();
+  const { syncStatus, isLoading: isSyncCheckLoading, isSyncing, isCompleted, isError, errorMessage, retry } = useSync();
+  const { data: summary } = useActivitySummary(isCompleted);
 
   const handleLogout = () => {
     removeToken();
     navigate({ to: "/login" });
   };
 
-  if (isLoading) {
+  // Auth loading
+  if (isAuthLoading) {
     return (
       <div
         style={{
@@ -23,10 +28,14 @@ export function DashboardPage() {
           fontFamily: "'Noto Sans JP', system-ui, sans-serif",
         }}
       >
-        <p style={{ color: "#4a5663", fontSize: "14px" }}>読み込み中...</p>
+        <p style={{ color: "#4a5663", fontSize: "14px" }}>Loading...</p>
       </div>
     );
   }
+
+  // Show syncing/loading overlay when data is being fetched
+  const showSyncingState = isSyncCheckLoading || isSyncing;
+  const showErrorState = isError;
 
   return (
     <div
@@ -98,72 +107,337 @@ export function DashboardPage() {
               cursor: "pointer",
             }}
           >
-            ログアウト
+            Logout
           </button>
         </div>
       </header>
+
       <main style={{ padding: "22px 24px", maxWidth: "1320px", margin: "0 auto" }}>
-        <h2
-          style={{
-            fontSize: "23px",
-            fontWeight: 900,
-            color: "#2c3744",
-            marginBottom: "18px",
-          }}
-        >
-          ダッシュボード
-        </h2>
-        <div
-          style={{
-            backgroundColor: "#ffffff",
-            border: "1px solid #e9ebee",
-            borderRadius: "14px",
-            padding: "18px",
-            boxShadow:
-              "0 1px 2px rgba(28,40,52,.05), 0 6px 20px rgba(28,40,52,.05)",
-          }}
-        >
-          {user ? (
-            <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-              <img
-                src={user.avatarUrl}
-                alt={user.username}
+        {/* Syncing State */}
+        {showSyncingState && (
+          <div
+            data-testid="sync-loading"
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              minHeight: "60vh",
+            }}
+          >
+            <div
+              style={{
+                backgroundColor: "#ffffff",
+                border: "1px solid #e9ebee",
+                borderRadius: "14px",
+                padding: "40px",
+                boxShadow:
+                  "0 1px 2px rgba(28,40,52,.05), 0 6px 20px rgba(28,40,52,.05)",
+                textAlign: "center",
+                maxWidth: "460px",
+                width: "100%",
+              }}
+            >
+              <div
                 style={{
-                  width: "64px",
-                  height: "64px",
+                  width: "48px",
+                  height: "48px",
+                  border: "4px solid #e9ebee",
+                  borderTop: "4px solid #b89a5e",
                   borderRadius: "50%",
-                  border: "1px solid #e9ebee",
+                  margin: "0 auto 20px",
+                  animation: "spin 1s linear infinite",
                 }}
               />
-              <div>
-                <p
-                  style={{
-                    fontSize: "18px",
-                    fontWeight: 700,
-                    color: "#2c3744",
-                    margin: "0 0 4px 0",
-                  }}
-                >
-                  {user.username}
-                </p>
-                <p
-                  style={{
-                    fontSize: "13px",
-                    color: "#919ba6",
-                    margin: 0,
-                  }}
-                >
-                  ようこそ、GitHub RPG Kingdom へ!
-                </p>
-              </div>
+              <h2
+                style={{
+                  fontSize: "18px",
+                  fontWeight: 700,
+                  color: "#2c3744",
+                  margin: "0 0 8px 0",
+                }}
+              >
+                Data is being fetched...
+              </h2>
+              <p
+                style={{
+                  fontSize: "13px",
+                  color: "#4a5663",
+                  margin: 0,
+                }}
+              >
+                GitHub activity data is being fetched. Please wait a moment...
+              </p>
             </div>
-          ) : (
-            <p style={{ color: "#919ba6", fontSize: "13px" }}>
-              ユーザー情報を取得できませんでした
-            </p>
-          )}
-        </div>
+            <style>{`
+              @keyframes spin {
+                0% { transform: rotate(0deg); }
+                100% { transform: rotate(360deg); }
+              }
+            `}</style>
+          </div>
+        )}
+
+        {/* Error State */}
+        {showErrorState && (
+          <div
+            data-testid="sync-error"
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              minHeight: "60vh",
+            }}
+          >
+            <div
+              style={{
+                backgroundColor: "#ffffff",
+                border: "1px solid #e9ebee",
+                borderRadius: "14px",
+                padding: "40px",
+                boxShadow:
+                  "0 1px 2px rgba(28,40,52,.05), 0 6px 20px rgba(28,40,52,.05)",
+                textAlign: "center",
+                maxWidth: "460px",
+                width: "100%",
+              }}
+            >
+              <div
+                style={{
+                  width: "48px",
+                  height: "48px",
+                  borderRadius: "50%",
+                  backgroundColor: "#fef2f2",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  margin: "0 auto 20px",
+                  fontSize: "24px",
+                }}
+              >
+                !
+              </div>
+              <h2
+                style={{
+                  fontSize: "18px",
+                  fontWeight: 700,
+                  color: "#2c3744",
+                  margin: "0 0 8px 0",
+                }}
+              >
+                An error occurred
+              </h2>
+              <p
+                data-testid="sync-error-message"
+                style={{
+                  fontSize: "13px",
+                  color: "#e0556b",
+                  margin: "0 0 20px 0",
+                }}
+              >
+                {errorMessage || "An unexpected error occurred during data retrieval."}
+              </p>
+              <button
+                onClick={retry}
+                data-testid="sync-retry-button"
+                style={{
+                  backgroundColor: "#f7f1e3",
+                  border: "1px solid #e3d3a8",
+                  borderRadius: "9px",
+                  padding: "10px 24px",
+                  fontSize: "13px",
+                  fontWeight: 700,
+                  color: "#876f38",
+                  cursor: "pointer",
+                }}
+              >
+                Retry
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Completed / Dashboard State */}
+        {isCompleted && !showSyncingState && (
+          <>
+            <h2
+              data-testid="dashboard-title"
+              style={{
+                fontSize: "23px",
+                fontWeight: 900,
+                color: "#2c3744",
+                marginBottom: "18px",
+              }}
+            >
+              Dashboard
+            </h2>
+
+            {/* User Profile Card */}
+            <div
+              style={{
+                backgroundColor: "#ffffff",
+                border: "1px solid #e9ebee",
+                borderRadius: "14px",
+                padding: "18px",
+                boxShadow:
+                  "0 1px 2px rgba(28,40,52,.05), 0 6px 20px rgba(28,40,52,.05)",
+                marginBottom: "18px",
+              }}
+            >
+              {user ? (
+                <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+                  <img
+                    src={user.avatarUrl}
+                    alt={user.username}
+                    style={{
+                      width: "64px",
+                      height: "64px",
+                      borderRadius: "50%",
+                      border: "1px solid #e9ebee",
+                    }}
+                  />
+                  <div>
+                    <p
+                      style={{
+                        fontSize: "18px",
+                        fontWeight: 700,
+                        color: "#2c3744",
+                        margin: "0 0 4px 0",
+                      }}
+                    >
+                      {user.username}
+                    </p>
+                    <p
+                      style={{
+                        fontSize: "13px",
+                        color: "#919ba6",
+                        margin: 0,
+                      }}
+                    >
+                      Welcome to GitHub RPG Kingdom!
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <p style={{ color: "#919ba6", fontSize: "13px" }}>
+                  Unable to retrieve user information.
+                </p>
+              )}
+            </div>
+
+            {/* Activity Summary Cards */}
+            {summary && (
+              <div
+                data-testid="activity-summary"
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                  gap: "12px",
+                  marginBottom: "18px",
+                }}
+              >
+                <SummaryCard
+                  label="Total Commits"
+                  value={summary.totalCommits}
+                  color="#4a8fd6"
+                  testId="summary-commits"
+                />
+                <SummaryCard
+                  label="PRs Created"
+                  value={summary.totalPRsCreated}
+                  color="#e2883a"
+                  testId="summary-prs-created"
+                />
+                <SummaryCard
+                  label="PRs Merged"
+                  value={summary.totalPRsMerged}
+                  color="#3a9d52"
+                  testId="summary-prs-merged"
+                />
+                <SummaryCard
+                  label="Reviews"
+                  value={summary.totalReviews}
+                  color="#7d8a97"
+                  testId="summary-reviews"
+                />
+                <SummaryCard
+                  label="Issues"
+                  value={summary.totalIssues}
+                  color="#c9a23f"
+                  testId="summary-issues"
+                />
+              </div>
+            )}
+          </>
+        )}
       </main>
+    </div>
+  );
+}
+
+function SummaryCard({
+  label,
+  value,
+  color,
+  testId,
+}: {
+  label: string;
+  value: number;
+  color: string;
+  testId: string;
+}) {
+  return (
+    <div
+      data-testid={testId}
+      style={{
+        backgroundColor: "#ffffff",
+        border: "1px solid #e9ebee",
+        borderRadius: "14px",
+        padding: "18px",
+        boxShadow:
+          "0 1px 2px rgba(28,40,52,.05), 0 6px 20px rgba(28,40,52,.05)",
+      }}
+    >
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "8px",
+          marginBottom: "8px",
+        }}
+      >
+        <div
+          style={{
+            width: "10px",
+            height: "10px",
+            borderRadius: "50%",
+            backgroundColor: color,
+          }}
+        />
+        <span
+          style={{
+            fontSize: "13px",
+            fontWeight: 700,
+            color: "#4a5663",
+            letterSpacing: "0.3px",
+          }}
+        >
+          {label}
+        </span>
+      </div>
+      <p
+        style={{
+          fontSize: "26px",
+          fontWeight: 900,
+          color: "#2c3744",
+          margin: 0,
+          fontFamily: "'Outfit', 'Noto Sans JP', sans-serif",
+          fontFeatureSettings: '"tnum"',
+        }}
+      >
+        {value.toLocaleString()}
+      </p>
     </div>
   );
 }
