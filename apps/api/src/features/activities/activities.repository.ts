@@ -251,48 +251,6 @@ export async function getStreakDays(userId: string): Promise<number> {
 }
 
 /**
- * 最近の活動を取得する（リポジトリ単位の直近エントリ。_daily_total は除外）。
- * ダッシュボードの「最近の活動」リスト表示用に、新しい活動から順に返す。
- */
-export async function getRecentActivities(
-  userId: string,
-  limit: number = 5
-): Promise<
-  Array<{
-    activity_date: string;
-    repository_name: string;
-    action_type: string;
-    count: number;
-  }>
-> {
-  const result = await db.execute(sql`
-    SELECT activity_date, repository_name, action_type, count
-    FROM user_activities
-    WHERE user_id = ${userId}
-      AND repository_name != '_daily_total'
-    ORDER BY activity_date DESC, updated_at DESC
-    LIMIT ${limit}
-  `);
-
-  return (
-    result as unknown as Array<{
-      activity_date: string;
-      repository_name: string;
-      action_type: string;
-      count: number;
-    }>
-  ).map((row) => ({
-    activity_date:
-      typeof row.activity_date === "string"
-        ? row.activity_date.split("T")[0]
-        : String(row.activity_date).split("T")[0],
-    repository_name: row.repository_name,
-    action_type: row.action_type,
-    count: Number(row.count),
-  }));
-}
-
-/**
  * ユーザーの活動をリポジトリ単位で集計して取得する（OSS判定に利用）。
  * リポジトリごとに合計件数と、含まれる action_type の一覧を返す。
  */

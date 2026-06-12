@@ -10,7 +10,6 @@ import {
   getUserRepositoryActivities,
   getUserContributionCalendar,
   getUserStreak,
-  getUserRecentActivities,
 } from "./activities.service";
 import type { OnSyncComplete } from "./activities.service";
 
@@ -181,25 +180,6 @@ export function createActivitiesRoute(onSyncComplete?: OnSyncComplete) {
         console.error("Contributions fetch error:", error);
         return c.json(
           { error: "Failed to fetch contribution data" },
-          500
-        );
-      }
-    })
-    /**
-     * GET /activities/recent
-     * 活動フィード用の最近の活動を取得する。
-     */
-    .get("/recent", authMiddleware, async (c) => {
-      const user = c.get("user");
-
-      try {
-        const activities = await getUserRecentActivities(user.sub, 5);
-        return c.json({ activities });
-      } catch (error) {
-        // 最近の活動の取得時のエラー
-        console.error("Recent activities fetch error:", error);
-        return c.json(
-          { error: "Failed to fetch recent activities" },
           500
         );
       }

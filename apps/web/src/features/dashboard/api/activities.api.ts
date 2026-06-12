@@ -103,26 +103,3 @@ export async function fetchContributions(): Promise<{
     streak: number;
   };
 }
-
-/**
- * API から返ってくる最近の活動1件分のエントリ。
- */
-export interface RecentActivity {
-  activity_date: string;
-  repository_name: string;
-  action_type: string;
-  count: number;
-}
-
-/**
- * ユーザーの最近の活動を取得する。
- */
-export async function fetchRecentActivities(): Promise<{
-  activities: RecentActivity[];
-}> {
-  const res = await client.activities.recent.$get();
-  if (!res.ok) {
-    throw new Error(`API error: ${res.status}`);
-  }
-  return (await res.json()) as { activities: RecentActivity[] };
-}

@@ -6,7 +6,6 @@ import {
   getActivitiesByRepository,
   getContributionCalendar,
   getStreakDays,
-  getRecentActivities,
 } from "./activities.repository";
 import type { SyncStatus, ActivitySummary } from "@github-rpg/shared";
 
@@ -245,14 +244,4 @@ export async function getUserContributionCalendar(userId: string) {
  */
 export async function getUserStreak(userId: string) {
   return getStreakDays(userId);
-}
-
-/**
- * ユーザーの最近の活動を取得する。
- */
-export async function getUserRecentActivities(
-  userId: string,
-  limit: number = 5
-) {
-  return getRecentActivities(userId, limit);
 }

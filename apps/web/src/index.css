@@ -78,14 +78,6 @@ body {
   gap: 12px; /* Grid Gaps: サマリーグリッド */
 }
 
-/* ---- Bottom grid: recent activities + quick actions ---- */
-.bot-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 270px;
-  gap: 18px;
-  align-items: stretch;
-}
-
 /* ---- Contribution graph: 横スクロールで潰れ防止 ---- */
 .contrib-scroll {
   overflow-x: auto;
@@ -284,9 +276,6 @@ body {
 @media (max-width: 1239px) {
   .summary-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .bot-grid {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 
