@@ -2,7 +2,7 @@
 
 ## デザイン参照
 
-- モック: `/docs/design-references/GitHub RPG Kingdom.html`
+- モック: `/docs/design-references/dashboard.html`
 - デザイントークン: `/docs/design-tokens.md`
 - デザインルール: `/DESIGN.md`
 
