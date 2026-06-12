@@ -1,7 +1,7 @@
 ---
 name: evaluator
 description: "xcodebuild とコードレビューでスプリント契約の充足を判定する厳格なQAエバリュエーター。"
-model: fable
+model: opus
 color: red
 ---
 
