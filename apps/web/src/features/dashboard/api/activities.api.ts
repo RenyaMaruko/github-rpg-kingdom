@@ -78,3 +78,51 @@ export async function fetchRepositoryActivities(): Promise<
     actionTypes: string[];
   }>;
 }
+
+/**
+ * Contribution calendar entry.
+ */
+export interface ContributionDay {
+  date: string;
+  count: number;
+}
+
+/**
+ * Get the user's contribution calendar data and streak.
+ */
+export async function fetchContributions(): Promise<{
+  calendar: ContributionDay[];
+  streak: number;
+}> {
+  const res = await client.activities.contributions.$get();
+  if (!res.ok) {
+    throw new Error(`API error: ${res.status}`);
+  }
+  return (await res.json()) as {
+    calendar: ContributionDay[];
+    streak: number;
+  };
+}
+
+/**
+ * Recent activity entry from the API.
+ */
+export interface RecentActivity {
+  activity_date: string;
+  repository_name: string;
+  action_type: string;
+  count: number;
+}
+
+/**
+ * Get the user's recent activities.
+ */
+export async function fetchRecentActivities(): Promise<{
+  activities: RecentActivity[];
+}> {
+  const res = await client.activities.recent.$get();
+  if (!res.ok) {
+    throw new Error(`API error: ${res.status}`);
+  }
+  return (await res.json()) as { activities: RecentActivity[] };
+}

@@ -8,6 +8,9 @@ import {
   checkHasData,
   getUserActivitySummary,
   getUserRepositoryActivities,
+  getUserContributionCalendar,
+  getUserStreak,
+  getUserRecentActivities,
 } from "./activities.service";
 import type { OnSyncComplete } from "./activities.service";
 
@@ -152,6 +155,43 @@ export function createActivitiesRoute(onSyncComplete?: OnSyncComplete) {
         console.error("Repository activities fetch error:", error);
         return c.json(
           { error: "Failed to fetch repository activities" },
+          500
+        );
+      }
+    })
+    /**
+     * GET /activities/contributions
+     * Get contribution calendar data for the contribution graph.
+     */
+    .get("/contributions", authMiddleware, async (c) => {
+      const user = c.get("user");
+
+      try {
+        const calendar = await getUserContributionCalendar(user.sub);
+        const streak = await getUserStreak(user.sub);
+        return c.json({ calendar, streak });
+      } catch (error) {
+        console.error("Contributions fetch error:", error);
+        return c.json(
+          { error: "Failed to fetch contribution data" },
+          500
+        );
+      }
+    })
+    /**
+     * GET /activities/recent
+     * Get recent activities for the activity feed.
+     */
+    .get("/recent", authMiddleware, async (c) => {
+      const user = c.get("user");
+
+      try {
+        const activities = await getUserRecentActivities(user.sub, 5);
+        return c.json({ activities });
+      } catch (error) {
+        console.error("Recent activities fetch error:", error);
+        return c.json(
+          { error: "Failed to fetch recent activities" },
           500
         );
       }

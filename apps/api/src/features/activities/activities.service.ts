@@ -4,6 +4,9 @@ import {
   hasUserActivities,
   getActivitySummary,
   getActivitiesByRepository,
+  getContributionCalendar,
+  getStreakDays,
+  getRecentActivities,
 } from "./activities.repository";
 import type { SyncStatus, ActivitySummary } from "@github-rpg/shared";
 
@@ -228,4 +231,28 @@ export async function getUserActivitySummary(
  */
 export async function getUserRepositoryActivities(userId: string) {
   return getActivitiesByRepository(userId);
+}
+
+/**
+ * Get contribution calendar data for the contribution graph.
+ */
+export async function getUserContributionCalendar(userId: string) {
+  return getContributionCalendar(userId);
+}
+
+/**
+ * Get the user's current contribution streak.
+ */
+export async function getUserStreak(userId: string) {
+  return getStreakDays(userId);
+}
+
+/**
+ * Get recent activities for the user.
+ */
+export async function getUserRecentActivities(
+  userId: string,
+  limit: number = 5
+) {
+  return getRecentActivities(userId, limit);
 }

@@ -166,6 +166,127 @@ export async function getUserActivities(
 }
 
 /**
+ * Get contribution calendar data (daily totals) for the last ~6 months (26 weeks).
+ * Uses the _daily_total records stored from GitHub's contributionCalendar.
+ * Returns an array of { date, count } sorted by date ascending.
+ */
+export async function getContributionCalendar(
+  userId: string
+): Promise<Array<{ date: string; count: number }>> {
+  const result = await db.execute(sql`
+    SELECT activity_date AS date, count
+    FROM user_activities
+    WHERE user_id = ${userId}
+      AND repository_name = '_daily_total'
+      AND action_type = 'commit'
+    ORDER BY activity_date ASC
+  `);
+
+  return (result as unknown as Array<{ date: string; count: number }>).map(
+    (row) => ({
+      date: typeof row.date === "string" ? row.date : String(row.date),
+      count: Number(row.count),
+    })
+  );
+}
+
+/**
+ * Get the user's current contribution streak (consecutive days with activity).
+ * Counts backward from yesterday (today may not be complete yet) or today if there is activity.
+ */
+export async function getStreakDays(userId: string): Promise<number> {
+  // Get all daily totals ordered by date descending
+  const result = await db.execute(sql`
+    SELECT activity_date AS date
+    FROM user_activities
+    WHERE user_id = ${userId}
+      AND repository_name = '_daily_total'
+      AND action_type = 'commit'
+      AND count > 0
+    ORDER BY activity_date DESC
+  `);
+
+  const rows = result as unknown as Array<{ date: string }>;
+  if (rows.length === 0) return 0;
+
+  // Build a set of active dates
+  const activeDates = new Set(
+    rows.map((r) => {
+      const d = typeof r.date === "string" ? r.date : String(r.date);
+      // Handle date objects that may come as "YYYY-MM-DDT..." format
+      return d.split("T")[0];
+    })
+  );
+
+  // Start from today and count consecutive days backward
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  let streak = 0;
+  let current = new Date(today);
+
+  // If today has no activity, start from yesterday
+  const todayStr = current.toISOString().split("T")[0];
+  if (!activeDates.has(todayStr)) {
+    current.setDate(current.getDate() - 1);
+  }
+
+  while (true) {
+    const dateStr = current.toISOString().split("T")[0];
+    if (activeDates.has(dateStr)) {
+      streak++;
+      current.setDate(current.getDate() - 1);
+    } else {
+      break;
+    }
+  }
+
+  return streak;
+}
+
+/**
+ * Get recent activities (most recent per-repo entries, excluding _daily_total).
+ * Returns the latest distinct activities for display in the "recent activity" list.
+ */
+export async function getRecentActivities(
+  userId: string,
+  limit: number = 5
+): Promise<
+  Array<{
+    activity_date: string;
+    repository_name: string;
+    action_type: string;
+    count: number;
+  }>
+> {
+  const result = await db.execute(sql`
+    SELECT activity_date, repository_name, action_type, count
+    FROM user_activities
+    WHERE user_id = ${userId}
+      AND repository_name != '_daily_total'
+    ORDER BY activity_date DESC, updated_at DESC
+    LIMIT ${limit}
+  `);
+
+  return (
+    result as unknown as Array<{
+      activity_date: string;
+      repository_name: string;
+      action_type: string;
+      count: number;
+    }>
+  ).map((row) => ({
+    activity_date:
+      typeof row.activity_date === "string"
+        ? row.activity_date.split("T")[0]
+        : String(row.activity_date).split("T")[0],
+    repository_name: row.repository_name,
+    action_type: row.action_type,
+    count: Number(row.count),
+  }));
+}
+
+/**
  * Get activities grouped by repository for a user (for OSS判定).
  */
 export async function getActivitiesByRepository(

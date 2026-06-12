@@ -1,5 +1,5 @@
 import type { Character } from "@github-rpg/shared";
-import { JOB_DISPLAY_NAMES, LEVEL_CONSTANTS } from "@github-rpg/shared";
+import { JOB_DISPLAY_NAMES_JA, LEVEL_CONSTANTS } from "@github-rpg/shared";
 
 interface CharacterCardProps {
   character: Character;
@@ -7,14 +7,12 @@ interface CharacterCardProps {
 
 /**
  * Character card component displaying level, job, and stats.
- * Follows the design mock's character card layout.
+ * Follows the design mock's character card layout with Japanese labels.
  */
 export function CharacterCard({ character }: CharacterCardProps) {
-  const jobDisplayName = JOB_DISPLAY_NAMES[character.job] || character.job;
+  const jobDisplayName = JOB_DISPLAY_NAMES_JA[character.job] || character.job;
 
-  // Calculate EXP progress for the bar (approximate next level EXP)
-  // Using the same formula as backend: level = round(A * ln(exp + B) + C)
-  // For display purposes, we estimate progress to next level
+  // Calculate EXP progress for the bar
   const currentExp = character.totalExp;
   const expForNextLevel = estimateExpForLevel(character.level + 1);
   const expForCurrentLevel = estimateExpForLevel(character.level);
@@ -30,9 +28,11 @@ export function CharacterCard({ character }: CharacterCardProps) {
         border: "1px solid #e9ebee",
         borderRadius: "14px",
         padding: "18px",
-        boxShadow: "0 1px 2px rgba(28,40,52,.05), 0 6px 20px rgba(28,40,52,.05)",
+        boxShadow:
+          "0 1px 2px rgba(28,40,52,.05), 0 6px 20px rgba(28,40,52,.05)",
         display: "flex",
         flexDirection: "column",
+        minWidth: 0,
       }}
     >
       {/* Header: Card title + Level */}
@@ -45,7 +45,7 @@ export function CharacterCard({ character }: CharacterCardProps) {
             letterSpacing: "0.3px",
           }}
         >
-          CHARACTER
+          {"\u30AD\u30E3\u30E9\u30AF\u30BF\u30FC"}
         </span>
         <div style={{ textAlign: "right" }}>
           <div
@@ -80,27 +80,30 @@ export function CharacterCard({ character }: CharacterCardProps) {
 
       {/* Portrait placeholder */}
       <div
+        className="char-portrait"
         style={{
           width: "100%",
           aspectRatio: "1 / 1.08",
           borderRadius: "11px",
           margin: "6px 0 12px",
-          background: "repeating-linear-gradient(45deg, #e6e9ec, #e6e9ec 6px, #eef1f4 6px, #eef1f4 12px)",
+          backgroundColor: "#eef0f2",
+          backgroundImage: "repeating-linear-gradient(45deg, #e6e9ec 0 7px, #eef1f4 7px 14px)",
           border: "1px solid #e2e6ea",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
+          display: "grid",
+          placeItems: "center",
+          color: "#a7afb8",
+          fontFamily: "'Outfit', monospace",
+          fontSize: "9.5px",
+          fontWeight: 600,
+          letterSpacing: "0.4px",
+          textAlign: "center",
+          lineHeight: 1.2,
+          padding: "4px",
         }}
       >
-        <span
-          style={{
-            fontSize: "9.5px",
-            fontFamily: "'Outfit', 'Noto Sans JP', sans-serif",
-            color: "#a7afb8",
-          }}
-        >
-          CHARACTER ART
-        </span>
+        character art
+        <br />
+        (pixel hero)
       </div>
 
       {/* EXP Bar */}
@@ -149,10 +152,10 @@ export function CharacterCard({ character }: CharacterCardProps) {
           margin: "14px 0 4px",
         }}
       >
-        <StatRow label="HP" value={character.hp} color="#e0556b" testId="stat-hp" />
-        <StatRow label="ATK" value={character.attack} color="#5a6b7a" testId="stat-attack" />
-        <StatRow label="INT" value={character.intelligence} color="#5a8fd0" testId="stat-intelligence" />
-        <StatRow label="DEX" value={character.dexterity} color="#cf9a3f" testId="stat-dexterity" />
+        <StatRow icon={"\u2764"} label="HP" value={character.hp} color="#e0556b" testId="stat-hp" />
+        <StatRow icon={"\u2694"} label={"\u653B\u6483\u529B"} value={character.attack} color="#5a6b7a" testId="stat-attack" />
+        <StatRow icon={"\uD83D\uDCD6"} label={"\u77E5\u529B"} value={character.intelligence} color="#5a8fd0" testId="stat-intelligence" />
+        <StatRow icon={"\u2726"} label={"\u5668\u7528\u3055"} value={character.dexterity} color="#cf9a3f" testId="stat-dexterity" />
       </div>
 
       {/* Action button */}
@@ -178,18 +181,20 @@ export function CharacterCard({ character }: CharacterCardProps) {
           (e.target as HTMLButtonElement).style.backgroundColor = "#ffffff";
         }}
       >
-        View Details
+        {"\u30AD\u30E3\u30E9\u30AF\u30BF\u30FC\u8A73\u7D30"}
       </button>
     </div>
   );
 }
 
 function StatRow({
+  icon,
   label,
   value,
   color,
   testId,
 }: {
+  icon: string;
   label: string;
   value: number;
   color: string;
@@ -205,10 +210,19 @@ function StatRow({
         fontSize: "13px",
       }}
     >
-      <svg width="17" height="17" viewBox="0 0 17 17" style={{ flexShrink: 0 }}>
-        <circle cx="8.5" cy="8.5" r="6" fill="none" stroke={color} strokeWidth="2" opacity="0.3" />
-        <circle cx="8.5" cy="8.5" r="3" fill={color} />
-      </svg>
+      <span
+        style={{
+          width: "17px",
+          height: "17px",
+          flexShrink: 0,
+          color: color,
+          fontSize: "15px",
+          lineHeight: "17px",
+          textAlign: "center",
+        }}
+      >
+        {icon}
+      </span>
       <span style={{ color: "#4a5663" }}>{label}</span>
       <span
         style={{
@@ -229,8 +243,6 @@ function StatRow({
  * Estimate the total EXP needed for a given level.
  * Inverse of the level formula: level = round(A * ln(exp + B) + C)
  * => exp = e^((level - C) / A) - B
- *
- * Uses the same constants as the backend model.
  */
 function estimateExpForLevel(level: number): number {
   const { A, B, C } = LEVEL_CONSTANTS;
