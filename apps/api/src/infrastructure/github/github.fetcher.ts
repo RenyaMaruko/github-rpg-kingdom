@@ -7,8 +7,8 @@ import type {
 } from "./github.types";
 
 /**
- * GraphQL query to fetch a user's contribution data for a given year.
- * This gets commits, PRs created, reviews, issues -- all broken down by repository.
+ * 指定した1年間のユーザーのコントリビューションデータを取得する GraphQL クエリ。
+ * コミット・作成PR・レビュー・Issue をすべてリポジトリ単位で内訳付きで取得する。
  */
 const CONTRIBUTIONS_QUERY = `
   query($username: String!, $from: DateTime!, $to: DateTime!) {
@@ -74,9 +74,9 @@ const CONTRIBUTIONS_QUERY = `
 `;
 
 /**
- * GraphQL query to fetch merged PRs (to get pr_merged count).
- * The contributionsCollection only gives us totalPullRequestContributions (created),
- * so we need a separate query for merged PRs.
+ * マージ済み PR（pr_merged の件数）を取得する GraphQL クエリ。
+ * contributionsCollection は「作成された PR 数」しか返さないため、
+ * マージ済み PR を数えるには別途このクエリが必要になる。
  */
 const MERGED_PRS_QUERY = `
   query($username: String!, $after: String) {
@@ -100,21 +100,23 @@ const MERGED_PRS_QUERY = `
 `;
 
 /**
- * Determine if a repository belongs to the user (own repo) or is someone else's (OSS contribution).
+ * リポジトリが本人のもの（own repo）か、他人のもの（OSS貢献）かを判定する。
+ * 大文字小文字を無視してオーナー名とユーザー名を比較する。
  */
 function isOwnRepository(repoOwner: string, username: string): boolean {
   return repoOwner.toLowerCase() === username.toLowerCase();
 }
 
 /**
- * Fetch contribution data for the current year (last 365 days).
- * GitHub's contributionsCollection only works within a year range.
- * Returns both the data and the period start date.
+ * 直近1年（365日）のコントリビューションデータを取得する。
+ * GitHub の contributionsCollection は1年以内の範囲しか扱えない。
+ * 取得データと期間の開始日の両方を返す。
  */
 async function fetchContributions(
   accessToken: string,
   username: string
 ): Promise<{ data: UserContributionsData; periodStart: string }> {
+  // 取得期間を「今から1年前〜現在」に設定
   const now = new Date();
   const oneYearAgo = new Date(now);
   oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
@@ -129,6 +131,7 @@ async function fetchContributions(
     }
   );
 
+  // periodStart は YYYY-MM-DD 形式の日付文字列にして返す
   return {
     data,
     periodStart: oneYearAgo.toISOString().split("T")[0],
@@ -136,8 +139,8 @@ async function fetchContributions(
 }
 
 /**
- * Fetch merged PR data with pagination.
- * We fetch up to 500 merged PRs (5 pages of 100).
+ * マージ済み PR をページネーションしながら取得する。
+ * 最大 500 件（100件 × 5ページ）まで取得する。
  */
 async function fetchMergedPRs(
   accessToken: string,
@@ -157,8 +160,9 @@ async function fetchMergedPRs(
   }> = [];
   let after: string | null = null;
   let totalCount = 0;
-  const maxPages = 5; // Limit to 5 pages (500 PRs)
+  const maxPages = 5; // 最大5ページ（500件）まで
 
+  // ページ送りしながら最大ページ数まで取得を繰り返す
   for (let page = 0; page < maxPages; page++) {
     const variables: Record<string, unknown> = { username, after };
     const data = await graphqlQuery<MergedPRsData>(
@@ -169,6 +173,7 @@ async function fetchMergedPRs(
 
     totalCount = data.user.pullRequests.totalCount;
 
+    // 各 PR を、リポジトリが本人のものかどうかの判定とともに蓄積
     for (const pr of data.user.pullRequests.nodes) {
       if (pr.mergedAt && pr.repository) {
         allPRs.push({
@@ -179,6 +184,7 @@ async function fetchMergedPRs(
       }
     }
 
+    // 次ページが無ければ終了、あればカーソルを進める
     if (!data.user.pullRequests.pageInfo.hasNextPage) {
       break;
     }
@@ -189,18 +195,18 @@ async function fetchMergedPRs(
 }
 
 /**
- * Parse contributions data into per-repo activity records.
+ * コントリビューションデータをリポジトリ単位の活動レコードに変換する。
  *
- * GitHub's contributionsCollection provides:
- * - contributionCalendar: daily total contributions (across all repos and types)
- * - *ByRepository: total count per repo for the entire period (no daily breakdown)
+ * GitHub の contributionsCollection が提供するのは以下:
+ * - contributionCalendar: 日ごとの合計コントリビューション数（全リポジトリ・全種別の合算）
+ * - *ByRepository: 期間全体でのリポジトリごとの合計件数（日別内訳は無し）
  *
- * Since the per-repo data has no daily granularity, we use the contributionCalendar's
- * daily data to distribute contributions across actual dates. For per-repo aggregated
- * data (commit, pr_created, review, issue), we use the period start date as the
- * activity_date to clearly indicate this is aggregated data for the contribution period.
+ * リポジトリ単位のデータには日別の粒度が無いため、日付の分布は contributionCalendar の
+ * 日次データから取り出す。リポジトリ単位の集計データ（commit / pr_created / review / issue）
+ * については、「これは期間全体の集計値である」ことを明示するために期間の開始日を
+ * activity_date として使う。
  *
- * This function is exported for unit testing (pure function).
+ * 単体テスト用に純粋関数として export している。
  */
 export function parseContributionActivities(
   data: UserContributionsData,
@@ -210,11 +216,12 @@ export function parseContributionActivities(
   const username = data.user.login;
   const collection = data.user.contributionsCollection;
 
-  // Use contributionCalendar daily data for daily contribution records.
-  // This preserves the actual date distribution of contributions.
+  // 日別の活動レコードには contributionCalendar の日次データを使う。
+  // これにより実際の日付分布をそのまま残せる。
   const calendar = collection.contributionCalendar;
   for (const week of calendar.weeks) {
     for (const day of week.contributionDays) {
+      // 件数が0の日は記録しない
       if (day.contributionCount > 0) {
         activities.push({
           activityDate: day.date,
@@ -227,12 +234,12 @@ export function parseContributionActivities(
     }
   }
 
-  // For per-repo data, use the period start date to indicate this is aggregated data
-  // for the entire contribution period. GitHub's API does not provide per-repo-per-day
-  // granularity, so using the period start date is more accurate than using "today".
+  // リポジトリ単位のデータには、期間全体の集計値であることを示すため期間開始日を使う。
+  // GitHub API はリポジトリ×日単位の粒度を提供しないため、「今日」を使うより
+  // 期間開始日を使うほうが実態に近い。
   const aggregatedDate = periodStartDate || new Date().toISOString().split("T")[0];
 
-  // Commits by repository
+  // リポジトリ別のコミット
   for (const entry of collection.commitContributionsByRepository) {
     if (entry.contributions.totalCount > 0) {
       activities.push({
@@ -245,7 +252,7 @@ export function parseContributionActivities(
     }
   }
 
-  // PRs created by repository
+  // リポジトリ別の作成PR
   for (const entry of collection.pullRequestContributionsByRepository) {
     if (entry.contributions.totalCount > 0) {
       activities.push({
@@ -258,7 +265,7 @@ export function parseContributionActivities(
     }
   }
 
-  // Reviews by repository
+  // リポジトリ別のレビュー
   for (const entry of collection.pullRequestReviewContributionsByRepository) {
     if (entry.contributions.totalCount > 0) {
       activities.push({
@@ -271,7 +278,7 @@ export function parseContributionActivities(
     }
   }
 
-  // Issues by repository
+  // リポジトリ別の Issue
   for (const entry of collection.issueContributionsByRepository) {
     if (entry.contributions.totalCount > 0) {
       activities.push({
@@ -288,8 +295,8 @@ export function parseContributionActivities(
 }
 
 /**
- * Parse merged PRs into activity records, grouped by repo and date.
- * This function is exported for unit testing (pure function).
+ * マージ済み PR を、リポジトリと日付ごとにまとめた活動レコードに変換する。
+ * 単体テスト用に純粋関数として export している。
  */
 export function parseMergedPRActivities(
   prs: Array<{
@@ -298,13 +305,15 @@ export function parseMergedPRActivities(
     isOwnRepo: boolean;
   }>
 ): ParsedActivity[] {
-  // Group by date + repo
+  // 日付 + リポジトリ単位でまとめる
   const grouped = new Map<string, ParsedActivity>();
 
   for (const pr of prs) {
+    // mergedAt の ISO 文字列から日付部分（YYYY-MM-DD）だけ取り出す
     const date = pr.mergedAt.split("T")[0];
     const key = `${date}:${pr.repositoryName}:pr_merged`;
 
+    // 同じ日・同じリポジトリなら件数を加算、初出ならレコードを新規作成
     const existing = grouped.get(key);
     if (existing) {
       existing.count += 1;
@@ -323,14 +332,14 @@ export function parseMergedPRActivities(
 }
 
 /**
- * Main function: Fetch all GitHub activity data for a user.
- * Returns both summary totals and detailed per-repo activities.
+ * メイン関数: ユーザーの GitHub 活動データをすべて取得する。
+ * 合計値のサマリーと、リポジトリ単位の詳細な活動レコードの両方を返す。
  */
 export async function fetchAllGitHubData(
   accessToken: string,
   username: string
 ): Promise<FetchedGitHubData> {
-  // Fetch contributions and merged PRs in parallel
+  // コントリビューションとマージ済み PR を並列に取得
   const [contributionsResult, mergedPRData] = await Promise.all([
     fetchContributions(accessToken, username),
     fetchMergedPRs(accessToken, username),
@@ -338,16 +347,16 @@ export async function fetchAllGitHubData(
 
   const collection = contributionsResult.data.user.contributionsCollection;
 
-  // Parse activities from contributions data, using the actual period start date
+  // 実際の期間開始日を渡してコントリビューションを活動レコードに変換
   const contributionActivities = parseContributionActivities(
     contributionsResult.data,
     contributionsResult.periodStart
   );
 
-  // Parse merged PR activities
+  // マージ済み PR を活動レコードに変換
   const mergedPRActivities = parseMergedPRActivities(mergedPRData.prs);
 
-  // Combine all activities
+  // すべての活動レコードを結合
   const activities = [...contributionActivities, ...mergedPRActivities];
 
   return {

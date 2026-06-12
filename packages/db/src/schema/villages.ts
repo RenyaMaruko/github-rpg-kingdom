@@ -1,6 +1,8 @@
 import { pgTable, uuid, varchar, integer, timestamp } from "drizzle-orm/pg-core";
 import { users } from "./users";
 
+// 村テーブル。ユーザーの GitHub 活動から算出した村レベル・人口・
+// 各建物（鍛冶屋/家/城/農場/図書館）のレベルを保持する（ユーザー1人につき1村）
 export const villages = pgTable("villages", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: uuid("user_id")

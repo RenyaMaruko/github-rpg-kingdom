@@ -1,9 +1,9 @@
 /**
- * Character feature - public API (barrel export).
+ * character feature の公開 API（バレルエクスポート）。
  *
- * Other features should import from this file only,
- * never reaching into internal paths like hooks/ or components/ directly.
- * This enforces feature isolation per Architecture.md.
+ * 他の feature はこのファイル経由でのみ import すること。
+ * hooks/ や components/ などの内部パスを直接参照してはいけない。
+ * これは Architecture.md の feature 分離ルールを守るための仕組み。
  */
 export { CharacterCard } from "./components/CharacterCard";
 export { useCharacter } from "./hooks/useCharacter";

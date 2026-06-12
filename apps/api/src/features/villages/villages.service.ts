@@ -1,8 +1,8 @@
 /**
- * Village Service Layer
+ * 村 Service 層
  *
- * Orchestrates village generation and retrieval.
- * Coordinates between Model (pure functions) and Repository (DB access).
+ * 村の生成と取得を取りまとめる。
+ * Model（純粋関数）と Repository（DB アクセス）の橋渡しを担う。
  */
 
 import type { Village, ActivitySummary } from "@github-rpg/shared";
@@ -10,8 +10,9 @@ import { generateVillageData } from "./villages.model";
 import { findVillageByUserId, upsertVillage } from "./villages.repository";
 
 /**
- * Get the village for a user.
- * Returns null if no village exists yet.
+ * ユーザーの村を取得する。
+ * まだ村が存在しなければ null を返す。
+ * DB 行のスネークケースをドメイン型（キャメルケース）に変換して返す。
  */
 export async function getVillage(userId: string): Promise<Village | null> {
   const row = await findVillageByUserId(userId);
@@ -19,6 +20,7 @@ export async function getVillage(userId: string): Promise<Village | null> {
     return null;
   }
 
+  // DB 行をレスポンス用の村型に変換
   return {
     id: row.id,
     userId: row.user_id,
@@ -34,30 +36,30 @@ export async function getVillage(userId: string): Promise<Village | null> {
 }
 
 /**
- * Generate or update a village from activity summary data.
+ * 活動サマリーから村を生成または更新する。
  *
- * This is called after data sync completes.
- * The activitySummary and username are passed in from the caller
- * to avoid cross-feature imports.
+ * データ同期の完了後に呼ばれる。
+ * feature 間の import を避けるため、activitySummary と username は呼び出し元から渡される。
  *
- * Flow:
- * 1. Call Model layer (pure functions) to calculate village data
- * 2. Save to DB via Repository layer
+ * 処理の流れ:
+ * 1. Model 層（純粋関数）を呼んで村データを計算する
+ * 2. Repository 層を通して DB に保存する
  */
 export async function generateOrUpdateVillage(
   userId: string,
   username: string,
   activitySummary: ActivitySummary
 ): Promise<Village> {
-  // Calculate village data using pure model functions
+  // 純粋な Model 関数で村データを計算
   const villageData = generateVillageData(username, activitySummary);
 
-  // Save to DB
+  // DB に保存
   const row = await upsertVillage({
     userId,
     ...villageData,
   });
 
+  // DB 行をレスポンス用の村型に変換
   return {
     id: row.id,
     userId: row.user_id,

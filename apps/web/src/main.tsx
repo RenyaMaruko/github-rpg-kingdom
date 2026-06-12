@@ -6,6 +6,7 @@ import { queryClient } from "./lib/query-client";
 import { router } from "./app/router";
 import "./index.css";
 
+// アプリのエントリポイント。React Query と Router のプロバイダで全体をラップして描画する
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>

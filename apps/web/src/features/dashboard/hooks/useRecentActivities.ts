@@ -2,8 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchRecentActivities } from "../api/activities.api";
 
 /**
- * Hook to fetch the user's recent activities.
- * Only enabled when sync is completed.
+ * ユーザーの最近の活動を取得するフック。
+ * 同期（sync）が完了したときだけ有効になる。
  */
 export function useRecentActivities(enabled: boolean) {
   return useQuery({

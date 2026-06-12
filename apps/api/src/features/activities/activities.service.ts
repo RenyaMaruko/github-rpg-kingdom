@@ -11,33 +11,33 @@ import {
 import type { SyncStatus, ActivitySummary } from "@github-rpg/shared";
 
 /**
- * In-memory map of user sync status (userId -> SyncStatus).
- * This tracks whether a sync is in progress, completed, or has errored.
- * In production, this should be persisted or use Redis.
+ * ユーザーごとの同期ステータスをメモリ上で保持するマップ（userId -> SyncStatus）。
+ * 同期が進行中か、完了したか、エラーになったかを追跡する。
+ * 本番環境では永続化するか Redis を使うべき。
  */
 const syncStatusMap = new Map<string, SyncStatus>();
 
 /**
- * Check if the user already has synced activity data.
+ * ユーザーが既に同期済みの活動データを持っているかを確認する。
  */
 export async function checkHasData(userId: string): Promise<boolean> {
   return hasUserActivities(userId);
 }
 
 /**
- * Get the current sync status for a user.
- * Returns 'idle' if no sync has been initiated.
+ * ユーザーの現在の同期ステータスを取得する。
+ * まだ一度も同期が開始されていなければ 'idle' を返す。
  */
 export function getSyncStatus(userId: string): SyncStatus {
   return syncStatusMap.get(userId) || { status: "idle" };
 }
 
 /**
- * Callback type for post-sync processing.
- * The route layer passes this to avoid cross-feature imports.
+ * 同期完了後の後処理を行うコールバックの型。
+ * feature 間の直接 import を避けるため、ルート層からこれを渡す。
  *
- * Receives userId, username, and the activity summary so that
- * downstream features (character, village) can be generated/updated.
+ * userId・username・活動サマリーを受け取り、後続の feature
+ * （キャラクター・村）を生成・更新できるようにする。
  */
 export type OnSyncComplete = (
   userId: string,
@@ -46,17 +46,17 @@ export type OnSyncComplete = (
 ) => Promise<void>;
 
 /**
- * Trigger the initial sync of GitHub data for a user.
- * This is an async operation - it sets the status to 'syncing' immediately,
- * then processes in the background.
+ * ユーザーの GitHub データの初回同期をトリガーする。
+ * 非同期処理で、まずステータスを即座に 'syncing' にしてから
+ * バックグラウンドで処理を進める。
  *
- * If the user already has data, or if a sync is already in progress, this is a no-op.
+ * 既にデータがある場合、または同期が進行中の場合は何もしない（no-op）。
  *
- * accessToken and username are passed from the route layer to avoid
- * cross-feature imports (Architecture rule: features must not import from each other).
+ * accessToken と username は feature 間の import を避けるためルート層から渡される
+ * （アーキテクチャ規約: feature 同士は import しない）。
  *
- * onSyncComplete is an optional callback that runs after sync completes successfully.
- * The route layer uses this to trigger character generation without cross-feature imports.
+ * onSyncComplete は同期成功後に走る任意のコールバック。
+ * ルート層がこれを使い、feature 間 import なしでキャラクター生成をトリガーする。
  */
 export async function triggerInitialSync(
   userId: string,
@@ -64,19 +64,19 @@ export async function triggerInitialSync(
   username: string,
   onSyncComplete?: OnSyncComplete
 ): Promise<SyncStatus> {
-  // Check if already syncing
+  // 既に同期中なら現在のステータスをそのまま返す
   const currentStatus = syncStatusMap.get(userId);
   if (currentStatus?.status === "syncing") {
     return currentStatus;
   }
 
-  // Check if user already has data
+  // 既にデータを持っている場合の処理
   const hasData = await hasUserActivities(userId);
   if (hasData) {
     const summary = await getActivitySummary(userId);
 
-    // Run post-sync callback even for already-synced users
-    // to ensure character and village are generated
+    // 同期済みユーザーでもキャラクター・村が確実に生成されるよう
+    // 後処理コールバックを実行する
     if (onSyncComplete) {
       try {
         await onSyncComplete(userId, username, summary);
@@ -94,20 +94,20 @@ export async function triggerInitialSync(
     return completedStatus;
   }
 
-  // Set syncing status
+  // ステータスを「同期中」に設定
   const syncingStatus: SyncStatus = {
     status: "syncing",
     message: "GitHub data is being fetched...",
   };
   syncStatusMap.set(userId, syncingStatus);
 
-  // Start background sync
+  // バックグラウンドで同期を開始（完了を待たずに即レスポンスを返す）
   performSync(userId, accessToken, username, onSyncComplete).catch((error) => {
     console.error(`Sync failed for user ${userId}:`, error);
     const errorMessage =
       error instanceof Error ? error.message : "Unknown error";
 
-    // Check for token-related errors
+    // トークン関連のエラーかどうかを判定
     const isTokenError =
       errorMessage.includes("401") ||
       errorMessage.includes("Bad credentials") ||
@@ -126,11 +126,11 @@ export async function triggerInitialSync(
 }
 
 /**
- * Perform the actual sync operation.
- * Fetches data from GitHub API and saves to DB.
+ * 実際の同期処理を行う。
+ * GitHub API からデータを取得し、DB に保存する。
  *
- * accessToken and username are received from the caller (route layer)
- * instead of fetching from auth.repository to maintain feature isolation.
+ * feature の独立性を保つため、auth.repository から取得せず
+ * accessToken と username は呼び出し元（ルート層）から受け取る。
  */
 async function performSync(
   userId: string,
@@ -142,10 +142,10 @@ async function performSync(
     throw new Error("No access token found for user");
   }
 
-  // Fetch all GitHub data
+  // GitHub の全データを取得
   const githubData = await fetchAllGitHubData(accessToken, username);
 
-  // Save activities to DB
+  // DB 保存用の形に変換
   const activitiesForDB = githubData.activities.map((a) => ({
     userId,
     activityDate: a.activityDate,
@@ -157,20 +157,20 @@ async function performSync(
 
   await batchUpsertActivities(activitiesForDB);
 
-  // Get summary from DB (to ensure consistency)
+  // 整合性を保つため、サマリーは DB から取り直す
   const summary = await getActivitySummary(userId);
 
-  // Run post-sync callback (e.g., character and village generation)
+  // 後処理コールバックを実行（キャラクター・村の生成など）
   if (onSyncComplete) {
     try {
       await onSyncComplete(userId, username, summary);
     } catch (err) {
       console.error("Post-sync callback error:", err);
-      // Don't fail the sync itself if callback fails
+      // コールバックが失敗しても同期自体は失敗扱いにしない
     }
   }
 
-  // Update sync status to completed
+  // 同期ステータスを「完了」に更新
   syncStatusMap.set(userId, {
     status: "completed",
     message: "Sync completed successfully",
@@ -179,9 +179,9 @@ async function performSync(
 }
 
 /**
- * Trigger a refresh sync for a user who already has data.
- * This re-fetches GitHub data and updates the DB.
- * Used by the dashboard "update" button and background sync.
+ * 既にデータを持つユーザー向けに再同期（リフレッシュ）をトリガーする。
+ * GitHub データを再取得して DB を更新する。
+ * ダッシュボードの「更新」ボタンやバックグラウンド同期から利用される。
  */
 export async function triggerRefreshSync(
   userId: string,
@@ -189,20 +189,20 @@ export async function triggerRefreshSync(
   username: string,
   onSyncComplete?: OnSyncComplete
 ): Promise<SyncStatus> {
-  // Check if already syncing
+  // 既に同期中なら現在のステータスをそのまま返す
   const currentStatus = syncStatusMap.get(userId);
   if (currentStatus?.status === "syncing") {
     return currentStatus;
   }
 
-  // Set syncing status
+  // ステータスを「同期中」に設定
   const syncingStatus: SyncStatus = {
     status: "syncing",
     message: "Refreshing GitHub data...",
   };
   syncStatusMap.set(userId, syncingStatus);
 
-  // Start background refresh
+  // バックグラウンドで再同期を開始
   performSync(userId, accessToken, username, onSyncComplete).catch((error) => {
     console.error(`Refresh failed for user ${userId}:`, error);
     const errorMessage =
@@ -218,7 +218,7 @@ export async function triggerRefreshSync(
 }
 
 /**
- * Get the activity summary for a user from DB.
+ * ユーザーの活動サマリーを DB から取得する。
  */
 export async function getUserActivitySummary(
   userId: string
@@ -227,28 +227,28 @@ export async function getUserActivitySummary(
 }
 
 /**
- * Get repository-level activity breakdown for a user.
+ * ユーザーの活動をリポジトリ単位で集計して取得する。
  */
 export async function getUserRepositoryActivities(userId: string) {
   return getActivitiesByRepository(userId);
 }
 
 /**
- * Get contribution calendar data for the contribution graph.
+ * コントリビューショングラフ用のカレンダーデータを取得する。
  */
 export async function getUserContributionCalendar(userId: string) {
   return getContributionCalendar(userId);
 }
 
 /**
- * Get the user's current contribution streak.
+ * ユーザーの現在の連続コントリビューション日数（ストリーク）を取得する。
  */
 export async function getUserStreak(userId: string) {
   return getStreakDays(userId);
 }
 
 /**
- * Get recent activities for the user.
+ * ユーザーの最近の活動を取得する。
  */
 export async function getUserRecentActivities(
   userId: string,

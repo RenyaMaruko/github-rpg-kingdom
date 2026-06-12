@@ -11,14 +11,15 @@ import { LoginPage } from "../features/auth/pages/LoginPage";
 import { AuthCallbackPage } from "../features/auth/pages/AuthCallbackPage";
 import { DashboardPage } from "../features/dashboard/pages/DashboardPage";
 
+// アプリ全体のルート。子ルートを <Outlet /> で描画するだけの入れ物
 const rootRoute = createRootRoute({
   component: () => <Outlet />,
 });
 
 /**
- * Index route ("/"):
- * - Authenticated users are redirected to /dashboard
- * - Unauthenticated users see the landing page
+ * インデックスルート（"/"）。
+ * - ログイン済みのユーザーは /dashboard へリダイレクトする
+ * - 未ログインのユーザーにはランディングページを表示する
  */
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -31,6 +32,7 @@ const indexRoute = createRoute({
   component: LandingPage,
 });
 
+// ログインページ（"/login"）。ログイン済みなら /dashboard へ飛ばす
 const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/login",
@@ -42,12 +44,14 @@ const loginRoute = createRoute({
   component: LoginPage,
 });
 
+// OAuth コールバックページ（"/auth/callback"）。トークン受け取り用
 const authCallbackRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/auth/callback",
   component: AuthCallbackPage,
 });
 
+// ダッシュボード（"/dashboard"）。未ログインならトップへ追い返す
 const dashboardRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/dashboard",
@@ -59,6 +63,7 @@ const dashboardRoute = createRoute({
   component: DashboardPage,
 });
 
+// 全ルートをルートツリーにまとめる
 const routeTree = rootRoute.addChildren([
   indexRoute,
   loginRoute,
@@ -66,8 +71,10 @@ const routeTree = rootRoute.addChildren([
   dashboardRoute,
 ]);
 
+// ルーター本体を生成してエクスポート
 export const router = createRouter({ routeTree });
 
+// TanStack Router に型情報を登録（補完・型安全のため）
 declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router;

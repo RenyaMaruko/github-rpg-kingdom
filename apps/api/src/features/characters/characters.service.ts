@@ -1,8 +1,8 @@
 /**
- * Character Service Layer
+ * キャラクター Service 層
  *
- * Orchestrates character generation and retrieval.
- * Coordinates between Model (pure functions) and Repository (DB access).
+ * キャラクターの生成と取得を取りまとめる。
+ * Model（純粋関数）と Repository（DB アクセス）の橋渡しを担う。
  */
 
 import type { ActivityInput, Character } from "@github-rpg/shared";
@@ -14,8 +14,9 @@ import {
 } from "./characters.repository";
 
 /**
- * Get the character for a user.
- * Returns null if no character exists yet.
+ * ユーザーのキャラクターを取得する。
+ * まだキャラクターが存在しなければ null を返す。
+ * DB 行のスネークケースをドメイン型（キャメルケース）に変換して返す。
  */
 export async function getCharacter(
   userId: string
@@ -25,6 +26,7 @@ export async function getCharacter(
     return null;
   }
 
+  // DB 行をレスポンス用のキャラクター型に変換
   return {
     id: row.id,
     userId: row.user_id,
@@ -39,16 +41,16 @@ export async function getCharacter(
 }
 
 /**
- * Generate or update a character from activity summary data.
+ * 活動サマリーからキャラクターを生成または更新する。
  *
- * This is called after data sync completes.
- * The activitySummary and ossContributions are passed in from the caller
- * to avoid cross-feature imports.
+ * データ同期の完了後に呼ばれる。
+ * feature 間の import を避けるため、activitySummary は呼び出し元から渡される
+ * （OSS 件数は Repository から取得する）。
  *
- * Flow:
- * 1. Build ActivityInput from summary + OSS data
- * 2. Call Model layer (pure functions) to calculate character data
- * 3. Save to DB via Repository layer
+ * 処理の流れ:
+ * 1. サマリー + OSS データから ActivityInput を組み立てる
+ * 2. Model 層（純粋関数）を呼んでキャラクターデータを計算する
+ * 3. Repository 層を通して DB に保存する
  */
 export async function generateOrUpdateCharacter(
   userId: string,
@@ -60,24 +62,25 @@ export async function generateOrUpdateCharacter(
     totalIssues: number;
   }
 ): Promise<Character> {
-  // Get OSS contribution count from repository
+  // OSS コントリビューション件数を Repository から取得
   const ossContributions = await getOssContributionCount(userId);
 
-  // Build activity input for model calculations
+  // Model 計算用の入力データを組み立てる
   const input: ActivityInput = {
     ...activitySummary,
     ossContributions,
   };
 
-  // Calculate character data using pure model functions
+  // 純粋な Model 関数でキャラクターデータを計算
   const characterData = generateCharacterData(input);
 
-  // Save to DB
+  // DB に保存
   const row = await upsertCharacter({
     userId,
     ...characterData,
   });
 
+  // DB 行をレスポンス用のキャラクター型に変換
   return {
     id: row.id,
     userId: row.user_id,

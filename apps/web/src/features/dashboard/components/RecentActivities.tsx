@@ -2,8 +2,8 @@ import type { RecentActivity } from "../api/activities.api";
 import { EXP_TABLE } from "@github-rpg/shared";
 
 /**
- * Recent activities list component.
- * Displays the latest activities with action description, EXP earned, and time.
+ * 最近の活動一覧コンポーネント。
+ * 直近の活動を、内容の説明・獲得 EXP・経過時間とあわせて表示する。
  */
 
 interface RecentActivitiesProps {
@@ -11,7 +11,7 @@ interface RecentActivitiesProps {
 }
 
 /**
- * Format an action type into a human-readable description.
+ * アクション種別を人間が読みやすい説明文に整形する。
  */
 function formatActivity(activity: RecentActivity): string {
   const repo = activity.repository_name;
@@ -32,7 +32,8 @@ function formatActivity(activity: RecentActivity): string {
 }
 
 /**
- * Calculate EXP earned for an activity.
+ * 1\u4EF6\u306E\u6D3B\u52D5\u3067\u7372\u5F97\u3057\u305F EXP \u3092\u8A08\u7B97\u3059\u308B\u3002
+ * \u30A2\u30AF\u30B7\u30E7\u30F3\u7A2E\u5225\u3054\u3068\u306E\u5358\u4FA1\uFF08EXP_TABLE\uFF09\u306B\u4EF6\u6570\u3092\u639B\u3051\u308B\u3002\u672A\u5B9A\u7FA9\u306E\u7A2E\u5225\u306F10\u3067\u6271\u3046\u3002
  */
 function calculateExp(activity: RecentActivity): number {
   const expPerUnit =
@@ -41,14 +42,16 @@ function calculateExp(activity: RecentActivity): number {
 }
 
 /**
- * Format a date string into a relative time (e.g., "2 days ago").
+ * \u65E5\u4ED8\u6587\u5B57\u5217\u3092\u300C2\u65E5\u524D\u300D\u306E\u3088\u3046\u306A\u76F8\u5BFE\u8868\u8A18\u306B\u6574\u5F62\u3059\u308B\u3002
  */
 function formatRelativeTime(dateStr: string): string {
   const date = new Date(dateStr);
   const now = new Date();
+  // \u7D4C\u904E\u30DF\u30EA\u79D2\u304B\u3089\u7D4C\u904E\u65E5\u6570\u3092\u6C42\u3081\u308B
   const diffMs = now.getTime() - date.getTime();
   const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
 
+  // \u7D4C\u904E\u65E5\u6570\u306B\u5FDC\u3058\u3066 today / N\u65E5\u524D / N\u9031\u524D / N\u30F6\u6708\u524D / N\u5E74\u524D \u306B\u632F\u308A\u5206\u3051\u308B
   if (diffDays === 0) return "\u4ECA\u65E5";
   if (diffDays === 1) return "1\u65E5\u524D";
   if (diffDays < 7) return `${diffDays}\u65E5\u524D`;
@@ -114,7 +117,7 @@ export function RecentActivities({ activities }: RecentActivitiesProps) {
               fontSize: "13px",
             }}
           >
-            {/* Dot */}
+            {/* 先頭のドット印 */}
             <span
               style={{
                 width: "15px",
@@ -129,7 +132,7 @@ export function RecentActivities({ activities }: RecentActivitiesProps) {
               {"\u25CF"}
             </span>
 
-            {/* Text */}
+            {/* 活動内容のテキスト */}
             <span
               style={{
                 color: "#4a5663",
@@ -143,7 +146,7 @@ export function RecentActivities({ activities }: RecentActivitiesProps) {
               {formatActivity(activity)}
             </span>
 
-            {/* EXP */}
+            {/* 獲得 EXP */}
             <span
               style={{
                 marginLeft: "auto",
@@ -158,7 +161,7 @@ export function RecentActivities({ activities }: RecentActivitiesProps) {
               +{calculateExp(activity)} EXP
             </span>
 
-            {/* Time ago */}
+            {/* 経過時間 */}
             <span
               style={{
                 color: "#919ba6",

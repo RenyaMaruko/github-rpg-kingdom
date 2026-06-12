@@ -23,7 +23,7 @@ describe("calculateTotalExp", () => {
       ossContributions: 0,
     };
 
-    // Commit: 10 + PR Created: 50 + PR Merged: 100 + Review: 20 + Issue: 30 = 210
+    // コミット:10 + PR作成:50 + PRマージ:100 + レビュー:20 + Issue:30 = 210
     expect(calculateTotalExp(input)).toBe(210);
   });
 
@@ -136,7 +136,7 @@ describe("calculateLevel", () => {
     const level = calculateLevel(1000);
     expect(level).toBeGreaterThanOrEqual(13);
     expect(level).toBeLessThanOrEqual(17);
-    // Exact value should be 15
+    // 厳密には15になるはず
     expect(level).toBe(15);
   });
 
@@ -144,7 +144,7 @@ describe("calculateLevel", () => {
     const level = calculateLevel(10000);
     expect(level).toBeGreaterThanOrEqual(33);
     expect(level).toBeLessThanOrEqual(37);
-    // Exact value should be 35
+    // 厳密には35になるはず
     expect(level).toBe(35);
   });
 
@@ -152,7 +152,7 @@ describe("calculateLevel", () => {
     const level = calculateLevel(50000);
     expect(level).toBeGreaterThanOrEqual(53);
     expect(level).toBeLessThanOrEqual(57);
-    // Exact value should be 55
+    // 厳密には55になるはず
     expect(level).toBe(55);
   });
 
@@ -164,7 +164,7 @@ describe("calculateLevel", () => {
     const growth1to2 = level2 - level1;
     const growth2to3 = level3 - level2;
 
-    // Logarithmic curve means same delta-EXP produces less level growth at higher EXP
+    // 対数カーブなので、同じEXP増分でも高EXP域ほどレベルの伸びが小さくなる
     expect(growth2to3).toBeLessThanOrEqual(growth1to2);
   });
 
@@ -223,7 +223,7 @@ describe("determineJob", () => {
       totalPRsMerged: 30,
       totalReviews: 20,
       totalIssues: 10,
-      ossContributions: 100, // 100 / (200+50+30+20+10) = 32%
+      ossContributions: 100, // 100 / (200+50+30+20+10) = 32%（OSS比率）
     };
 
     expect(determineJob(input)).toBe("hero");
@@ -252,8 +252,8 @@ describe("determineJob", () => {
       ossContributions: 0,
     };
 
-    // Issues contribute but commit ratio < 60% and review ratio < 30%
-    // and no dominant single category, so adventurer
+    // Issue は多いがコミット比率<60%・レビュー比率<30%で、
+    // 支配的な単一カテゴリが無いため adventurer になる
     expect(determineJob(input)).toBe("adventurer");
   });
 
@@ -277,7 +277,7 @@ describe("determineJob", () => {
       totalPRsMerged: 30,
       totalReviews: 20,
       totalIssues: 10,
-      ossContributions: 300, // > 25% of total
+      ossContributions: 300, // 全体の25%超
     };
 
     expect(determineJob(input)).toBe("hero");
@@ -317,7 +317,7 @@ describe("calculateStats", () => {
     const stats = calculateStats(input);
     expect(stats.hp).toBeGreaterThan(0);
     // HP = floor(10 + sqrt(210) * 5) = floor(10 + 14.49 * 5) = floor(82.46) = 82
-    const total = 100 + 50 + 30 + 20 + 10;
+    const total = 100 + 50 + 30 + 20 + 10; // 総活動量
     const expectedHp = Math.floor(10 + Math.sqrt(total) * 5);
     expect(stats.hp).toBe(expectedHp);
   });
@@ -333,7 +333,7 @@ describe("calculateStats", () => {
     };
 
     const stats = calculateStats(input);
-    // Attack = floor(10 + sqrt(400) * 4) = floor(10 + 20 * 4) = 90
+    // 攻撃力 = floor(10 + sqrt(400) * 4) = floor(10 + 20 * 4) = 90
     expect(stats.attack).toBe(90);
   });
 
@@ -348,7 +348,7 @@ describe("calculateStats", () => {
     };
 
     const stats = calculateStats(input);
-    // Intelligence = floor(10 + sqrt(100) * 6) = floor(10 + 10 * 6) = 70
+    // 知力 = floor(10 + sqrt(100) * 6) = floor(10 + 10 * 6) = 70
     expect(stats.intelligence).toBe(70);
   });
 
@@ -363,7 +363,7 @@ describe("calculateStats", () => {
     };
 
     const stats = calculateStats(input);
-    // Dexterity = floor(10 + sqrt(100) * 5) = floor(10 + 10 * 5) = 60
+    // 器用さ = floor(10 + sqrt(100) * 5) = floor(10 + 10 * 5) = 60
     expect(stats.dexterity).toBe(60);
   });
 
@@ -414,7 +414,7 @@ describe("calculateStats", () => {
 });
 
 // ============================================================
-// generateCharacterData (integration of all pure functions)
+// generateCharacterData（全純粋関数を統合した生成処理）
 // ============================================================
 
 describe("generateCharacterData", () => {
@@ -469,7 +469,7 @@ describe("generateCharacterData", () => {
       ossContributions: 0,
     };
 
-    // Call multiple times - should not change state
+    // 複数回呼んでも状態が変わらないことを確認する
     const result1 = generateCharacterData(input);
     const result2 = generateCharacterData(input);
     const result3 = generateCharacterData(input);
@@ -479,7 +479,7 @@ describe("generateCharacterData", () => {
   });
 
   it("assigns correct job based on activity pattern", () => {
-    // Commit-heavy -> warrior
+    // コミット偏重 -> warrior
     const warrior = generateCharacterData({
       totalCommits: 900,
       totalPRsCreated: 10,
@@ -490,7 +490,7 @@ describe("generateCharacterData", () => {
     });
     expect(warrior.job).toBe("warrior");
 
-    // Review-heavy -> sage
+    // レビュー偏重 -> sage
     const sage = generateCharacterData({
       totalCommits: 100,
       totalPRsCreated: 30,

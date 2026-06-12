@@ -1,7 +1,7 @@
 /**
- * Character Route Layer
+ * キャラクター Route 層
  *
- * HTTP entry point only. Receives requests, calls service, returns responses.
+ * HTTP のエントリポイントのみを担当する。リクエストを受け、サービスを呼び、レスポンスを返す。
  */
 
 import { Hono } from "hono";
@@ -11,8 +11,8 @@ import { getCharacter } from "./characters.service";
 export const charactersRoute = new Hono()
   /**
    * GET /characters/me
-   * Get the current user's character.
-   * Returns the character data or 404 if not yet generated.
+   * ログイン中ユーザーのキャラクターを取得する。
+   * キャラクターデータを返し、まだ未生成なら 404 を返す。
    */
   .get("/me", authMiddleware, async (c) => {
     const user = c.get("user");
@@ -20,6 +20,7 @@ export const charactersRoute = new Hono()
     try {
       const character = await getCharacter(user.sub);
 
+      // まだキャラクターが生成されていない場合は 404
       if (!character) {
         return c.json(
           { error: "Character not found. Please sync your data first." },
@@ -29,6 +30,7 @@ export const charactersRoute = new Hono()
 
       return c.json(character);
     } catch (error) {
+      // キャラクター取得時のエラー
       console.error("Character fetch error:", error);
       return c.json({ error: "Failed to fetch character data" }, 500);
     }

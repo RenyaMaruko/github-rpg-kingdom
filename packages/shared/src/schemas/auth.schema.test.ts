@@ -1,6 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { LoginResponseSchema, AuthStatusSchema } from "./auth.schema";
 
+// 認証関連スキーマのバリデーションが、想定どおりに値を許可・拒否するか検証するテスト
+
+// ログインレスポンスがトークンとユーザー情報を必須とすることを確認する
 describe("LoginResponseSchema", () => {
   it("should accept a valid login response", () => {
     const valid = {
@@ -30,6 +33,7 @@ describe("LoginResponseSchema", () => {
   });
 });
 
+// 認証状態スキーマが、ログイン済み・未ログイン（user が null）の両方を扱えることを確認する
 describe("AuthStatusSchema", () => {
   it("should accept authenticated status", () => {
     const valid = {

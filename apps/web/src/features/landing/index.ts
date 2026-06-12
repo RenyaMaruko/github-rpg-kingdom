@@ -1,6 +1,6 @@
 /**
- * Landing feature - public API (barrel export).
+ * landing フィーチャーの公開API（バレルエクスポート）。
  *
- * Provides the landing page for unauthenticated users.
+ * 未認証ユーザー向けのランディングページを提供する。
  */
 export { LandingPage } from "./pages/LandingPage";

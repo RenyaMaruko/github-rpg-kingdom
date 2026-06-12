@@ -2,8 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchCharacter } from "../api/character.api";
 
 /**
- * Hook to fetch the current user's character.
- * Only enabled when sync is completed.
+ * 現在のログインユーザーのキャラクターを取得するフック。
+ * 同期（sync）が完了したときだけ有効になる。
  */
 export function useCharacter(enabled: boolean) {
   return useQuery({
@@ -11,7 +11,7 @@ export function useCharacter(enabled: boolean) {
     queryFn: fetchCharacter,
     enabled,
     retry: 2,
-    // Refetch on window focus to pick up character updates
+    // ウィンドウにフォーカスが戻ったら再取得し、キャラの更新を反映する
     refetchOnWindowFocus: true,
   });
 }

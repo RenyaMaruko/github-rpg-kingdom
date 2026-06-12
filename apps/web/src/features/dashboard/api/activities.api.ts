@@ -2,7 +2,7 @@ import { client } from "../../../lib/api-client";
 import type { SyncStatus, ActivitySummary } from "@github-rpg/shared";
 
 /**
- * Trigger initial sync of GitHub activity data.
+ * GitHub の活動データの初回同期を開始する。
  */
 export async function triggerSync(): Promise<SyncStatus> {
   const res = await client.activities.sync.$post();
@@ -13,7 +13,7 @@ export async function triggerSync(): Promise<SyncStatus> {
 }
 
 /**
- * Check the current sync status.
+ * 現在の同期ステータスを確認する。
  */
 export async function fetchSyncStatus(): Promise<SyncStatus> {
   const res = await client.activities.sync.status.$get();
@@ -24,7 +24,7 @@ export async function fetchSyncStatus(): Promise<SyncStatus> {
 }
 
 /**
- * Check if the user has any synced activity data.
+ * ユーザーが同期済みの活動データを持っているか確認する。
  */
 export async function fetchHasData(): Promise<{ hasData: boolean }> {
   const res = await client.activities["has-data"].$get();
@@ -35,7 +35,7 @@ export async function fetchHasData(): Promise<{ hasData: boolean }> {
 }
 
 /**
- * Trigger a refresh of GitHub activity data (re-sync).
+ * GitHub の活動データを再取得（再同期）する。
  */
 export async function triggerRefresh(): Promise<SyncStatus> {
   const res = await client.activities.refresh.$post();
@@ -46,7 +46,7 @@ export async function triggerRefresh(): Promise<SyncStatus> {
 }
 
 /**
- * Get the user's activity summary.
+ * ユーザーの活動サマリーを取得する。
  */
 export async function fetchActivitySummary(): Promise<ActivitySummary> {
   const res = await client.activities.summary.$get();
@@ -57,7 +57,7 @@ export async function fetchActivitySummary(): Promise<ActivitySummary> {
 }
 
 /**
- * Get the user's activities by repository.
+ * ユーザーの活動をリポジトリ単位で取得する。
  */
 export async function fetchRepositoryActivities(): Promise<
   Array<{
@@ -80,7 +80,7 @@ export async function fetchRepositoryActivities(): Promise<
 }
 
 /**
- * Contribution calendar entry.
+ * 貢献カレンダーの1日分のエントリ。
  */
 export interface ContributionDay {
   date: string;
@@ -88,7 +88,7 @@ export interface ContributionDay {
 }
 
 /**
- * Get the user's contribution calendar data and streak.
+ * ユーザーの貢献カレンダーデータと連続記録（streak）を取得する。
  */
 export async function fetchContributions(): Promise<{
   calendar: ContributionDay[];
@@ -105,7 +105,7 @@ export async function fetchContributions(): Promise<{
 }
 
 /**
- * Recent activity entry from the API.
+ * API から返ってくる最近の活動1件分のエントリ。
  */
 export interface RecentActivity {
   activity_date: string;
@@ -115,7 +115,7 @@ export interface RecentActivity {
 }
 
 /**
- * Get the user's recent activities.
+ * ユーザーの最近の活動を取得する。
  */
 export async function fetchRecentActivities(): Promise<{
   activities: RecentActivity[];

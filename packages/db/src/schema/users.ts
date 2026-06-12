@@ -1,5 +1,6 @@
 import { pgTable, uuid, integer, varchar, text, timestamp } from "drizzle-orm/pg-core";
 
+// ユーザーテーブル。GitHub OAuth で認証したユーザーの基本情報とアクセストークンを保持する
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   githubId: integer("github_id").notNull().unique(),

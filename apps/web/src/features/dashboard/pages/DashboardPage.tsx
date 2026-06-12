@@ -17,6 +17,14 @@ import { ContributionGraph } from "../components/ContributionGraph";
 import { RecentActivities } from "../components/RecentActivities";
 import { QuickActions } from "../components/QuickActions";
 
+/**
+ * ログイン後のメイン画面となるダッシュボードページ。
+ * 認証チェック → 初回同期 → 各種データ取得という流れを束ね、
+ * その進行状況に応じて「同期中 / エラー / データ読み込み中 / 完成」の
+ * いずれかの状態を表示し分ける。完成状態ではキャラクターカード・活動サマリー・
+ * コントリビューショングラフ・最近の活動などを並べて見せる。
+ * サイドバー（デスクトップ）とドロワー（モバイル）も合わせて管理する。
+ */
 export function DashboardPage() {
   const { user, isLoading: isAuthLoading } = useAuth();
   const navigate = useNavigate();
@@ -34,16 +42,16 @@ export function DashboardPage() {
   const { data: contributions } = useContributions(isCompleted);
   const { data: recentData } = useRecentActivities(isCompleted);
 
-  // Background sync - only active when dashboard data is loaded
+  // バックグラウンド同期 — ダッシュボードのデータが揃っている時だけ有効化する
   const { refresh } = useBackgroundSync(isCompleted);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Mobile drawer (<=1024px) open/close state — UI state only
+  // モバイルドロワー（1024px以下）の開閉状態 — UI状態のみ
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const openDrawer = useCallback(() => setIsDrawerOpen(true), []);
   const closeDrawer = useCallback(() => setIsDrawerOpen(false), []);
 
-  // Close drawer on Escape / lock body scroll while open
+  // ドロワーを Escape で閉じる / 開いている間は body のスクロールをロックする
   useEffect(() => {
     if (!isDrawerOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -57,6 +65,7 @@ export function DashboardPage() {
     };
   }, [isDrawerOpen]);
 
+  // 更新ボタン押下時の手動リフレッシュ。アイコン回転を見せるため少し遅らせて解除する
   const handleRefresh = useCallback(async () => {
     setIsRefreshing(true);
     try {
@@ -66,12 +75,13 @@ export function DashboardPage() {
     }
   }, [refresh]);
 
+  // ログアウト: トークンを破棄してログイン画面へ遷移する
   const handleLogout = () => {
     removeToken();
     navigate({ to: "/login" });
   };
 
-  // Auth loading
+  // 認証情報の読み込み中
   if (isAuthLoading) {
     return (
       <div
@@ -94,13 +104,13 @@ export function DashboardPage() {
     );
   }
 
-  // Show syncing/loading overlay when data is being fetched
+  // データ取得中は同期/ローディングのオーバーレイを表示する
   const showSyncingState = isSyncCheckLoading || isSyncing;
   const showErrorState = isError;
-  // Show data loading after sync completes but before character/village data arrives
+  // 同期完了後、キャラクター/村のデータが届くまではデータ読み込み中を表示する
   const showDataLoading = isCompleted && (isCharLoading || isVillLoading);
 
-  // Format last updated time
+  // 最終更新時刻を整形する
   const lastUpdated = new Date().toLocaleDateString("ja-JP", {
     year: "numeric",
     month: "2-digit",
@@ -119,24 +129,24 @@ export function DashboardPage() {
         lineHeight: 1.45,
       }}
     >
-          {/* Sidebar (desktop >=1025px) */}
+          {/* サイドバー（デスクトップ 1025px以上） */}
           <Sidebar
             user={user}
             characterLevel={character?.level}
             onLogout={handleLogout}
           />
 
-          {/* Mobile header with hamburger (<=1024px) */}
+          {/* ハンバーガー付きのモバイルヘッダー（1024px以下） */}
           <MobileHeader onMenuClick={openDrawer} />
 
-          {/* Drawer overlay (click to close) */}
+          {/* ドロワーのオーバーレイ（クリックで閉じる） */}
           <div
             className={isDrawerOpen ? "drawer-overlay is-open" : "drawer-overlay"}
             onClick={closeDrawer}
             aria-hidden="true"
           />
 
-          {/* Mobile drawer: same sidebar content, slides in from the left */}
+          {/* モバイルドロワー: サイドバーと同じ内容を左からスライドインで表示する */}
           <div
             className={isDrawerOpen ? "mobile-drawer is-open" : "mobile-drawer"}
             data-testid="mobile-drawer"
@@ -151,9 +161,9 @@ export function DashboardPage() {
             />
           </div>
 
-          {/* Dashboard */}
+          {/* ダッシュボード本体 */}
           <div className="dash-main">
-            {/* Syncing State */}
+            {/* 同期中の状態 */}
             {showSyncingState && (
               <div
                 data-testid="sync-loading"
@@ -218,7 +228,7 @@ export function DashboardPage() {
               </div>
             )}
 
-            {/* Error State */}
+            {/* エラー状態 */}
             {showErrorState && (
               <div
                 data-testid="sync-error"
@@ -300,7 +310,7 @@ export function DashboardPage() {
               </div>
             )}
 
-            {/* Data Loading State */}
+            {/* データ読み込み中の状態 */}
             {showDataLoading && !showSyncingState && !showErrorState && (
               <div
                 data-testid="dashboard-loading"
@@ -335,10 +345,10 @@ export function DashboardPage() {
               </div>
             )}
 
-            {/* Completed / Dashboard State */}
+            {/* 完成 / ダッシュボード表示の状態 */}
             {isCompleted && !showSyncingState && !showDataLoading && (
               <>
-                {/* Dashboard Header */}
+                {/* ダッシュボードのヘッダー */}
                 <div className="dash-head">
                   <h1
                     data-testid="dashboard-title"
@@ -441,12 +451,12 @@ export function DashboardPage() {
                   </div>
                 </div>
 
-                {/* Main Dashboard Grid: Character Card + Right Column (responsive) */}
+                {/* ダッシュボードのメイングリッド: キャラクターカード + 右カラム（レスポンシブ） */}
                 <div className="dash-grid">
-                  {/* Character Card */}
+                  {/* キャラクターカード */}
                   {character && <CharacterCard character={character} />}
 
-                  {/* If no character data, show placeholder */}
+                  {/* キャラクターデータが無い場合はプレースホルダーを表示する */}
                   {!character && !charError && (
                     <div
                       style={{
@@ -465,7 +475,7 @@ export function DashboardPage() {
                     </div>
                   )}
 
-                  {/* Character fetch error */}
+                  {/* キャラクター取得エラー */}
                   {charError && (
                     <div
                       data-testid="character-error"
@@ -485,12 +495,12 @@ export function DashboardPage() {
                     </div>
                   )}
 
-                  {/* Right Column */}
+                  {/* 右カラム */}
                   <div className="dash-rcol">
-                    {/* Activity Summary */}
+                    {/* 活動サマリー */}
                     {summary && <ActivitySummary summary={summary} />}
 
-                    {/* Contribution Graph */}
+                    {/* コントリビューショングラフ */}
                     {contributions && (
                       <ContributionGraph
                         calendar={contributions.calendar}
@@ -498,7 +508,7 @@ export function DashboardPage() {
                       />
                     )}
 
-                    {/* Bottom Grid: Recent Activities + Quick Actions */}
+                    {/* 下段グリッド: 最近の活動 + クイックアクション */}
                     <div className="bot-grid">
                       <RecentActivities
                         activities={recentData?.activities ?? []}

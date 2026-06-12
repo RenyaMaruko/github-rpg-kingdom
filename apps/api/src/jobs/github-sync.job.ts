@@ -5,20 +5,20 @@ import { batchUpsertActivities, getActivitySummary } from "../features/activitie
 import type { ActivitySummary } from "@github-rpg/shared";
 
 /**
- * Background sync interval in milliseconds.
- * Default: 30 minutes.
+ * バックグラウンド同期の実行間隔（ミリ秒）。
+ * デフォルト: 30分。
  */
 const SYNC_INTERVAL_MS = 30 * 60 * 1000;
 
 /**
- * Minimum time since last sync before allowing another sync.
- * Prevents excessive API calls.
- * Default: 15 minutes.
+ * 次の同期を許可するまでに必要な、前回同期からの最小経過時間。
+ * 過剰な API 呼び出しを防ぐための間隔。
+ * デフォルト: 15分。
  */
 const MIN_SYNC_GAP_MINUTES = 15;
 
 /**
- * Callback type for post-sync processing (character/village update).
+ * 同期完了後の処理（キャラクター・村の更新）を表すコールバックの型。
  */
 type OnSyncComplete = (
   userId: string,
@@ -26,13 +26,14 @@ type OnSyncComplete = (
   summary: ActivitySummary
 ) => Promise<void>;
 
+// 同期タイマーと同期完了コールバックをモジュール内で保持する
 let syncTimer: ReturnType<typeof setInterval> | null = null;
 let onSyncCompleteCallback: OnSyncComplete | undefined;
 
 /**
- * Get all users who are eligible for background sync.
- * Returns users who have an access token and whose last activity update
- * was more than MIN_SYNC_GAP_MINUTES ago.
+ * バックグラウンド同期の対象となるユーザーを取得する。
+ * アクセストークンを持ち、かつ最後の更新が MIN_SYNC_GAP_MINUTES より前
+ * （または一度も活動データが無い）ユーザーを返す。
  */
 async function getEligibleUsers(): Promise<
   Array<{
@@ -41,6 +42,7 @@ async function getEligibleUsers(): Promise<
     access_token: string;
   }>
 > {
+  // トークンがあり、かつ前回更新から一定時間経過した（または未同期の）ユーザーを最大10件抽出
   const result = await db.execute(sql`
     SELECT u.id, u.username, u.access_token
     FROM users u
@@ -54,6 +56,7 @@ async function getEligibleUsers(): Promise<
     LIMIT 10
   `);
 
+  // 念のためトークンが空の行を除外して返す
   return (result as unknown as Array<{
     id: string;
     username: string;
@@ -62,7 +65,9 @@ async function getEligibleUsers(): Promise<
 }
 
 /**
- * Sync a single user's GitHub data.
+ * 単一ユーザーの GitHub データを同期する。
+ * 取得 → DB 保存 → タイムスタンプ更新 → 同期後コールバック の順に処理する。
+ * 1ユーザーの失敗が全体を止めないよう、エラーはここで捕捉してログに留める。
  */
 async function syncUser(
   userId: string,
@@ -70,6 +75,7 @@ async function syncUser(
   encryptedToken: string
 ): Promise<void> {
   try {
+    // 暗号化トークンを復号。取り出せなければスキップ
     const accessToken = decrypt(encryptedToken);
     if (!accessToken) {
       console.warn(`[BGSync] No valid token for user ${username}`);
@@ -78,10 +84,10 @@ async function syncUser(
 
     console.log(`[BGSync] Syncing data for user ${username}...`);
 
-    // Fetch all GitHub data
+    // GitHub の活動データを一括取得
     const githubData = await fetchAllGitHubData(accessToken, username);
 
-    // Save activities to DB
+    // DB の形式に整形して活動データを保存
     const activitiesForDB = githubData.activities.map((a) => ({
       userId,
       activityDate: a.activityDate,
@@ -93,12 +99,12 @@ async function syncUser(
 
     await batchUpsertActivities(activitiesForDB);
 
-    // Update user's updated_at timestamp
+    // ユーザーの updated_at を現在時刻に更新（次回同期の判定に使う）
     await db.execute(sql`
       UPDATE users SET updated_at = NOW() WHERE id = ${userId}
     `);
 
-    // Get summary and run post-sync callback
+    // サマリーを取得し、同期完了コールバック（キャラクター・村の更新）を実行
     if (onSyncCompleteCallback) {
       const summary = await getActivitySummary(userId);
       await onSyncCompleteCallback(userId, username, summary);
@@ -114,8 +120,8 @@ async function syncUser(
 }
 
 /**
- * Run a single background sync cycle.
- * Processes eligible users sequentially to avoid rate limit issues.
+ * バックグラウンド同期を1サイクル実行する。
+ * レートリミットを避けるため、対象ユーザーを逐次（直列）処理する。
  */
 async function runSyncCycle(): Promise<void> {
   console.log("[BGSync] Starting background sync cycle...");
@@ -123,6 +129,7 @@ async function runSyncCycle(): Promise<void> {
   try {
     const users = await getEligibleUsers();
 
+    // 対象ユーザーがいなければ何もしない
     if (users.length === 0) {
       console.log("[BGSync] No users eligible for sync");
       return;
@@ -130,6 +137,7 @@ async function runSyncCycle(): Promise<void> {
 
     console.log(`[BGSync] Found ${users.length} users to sync`);
 
+    // 1ユーザーずつ順番に同期
     for (const user of users) {
       await syncUser(user.id, user.username, user.access_token);
     }
@@ -144,11 +152,12 @@ async function runSyncCycle(): Promise<void> {
 }
 
 /**
- * Start the background sync timer.
- * This runs periodically to keep user data up to date,
- * catching any activity that might have been missed.
+ * バックグラウンド同期のタイマーを開始する。
+ * 定期的に実行することでユーザーデータを最新に保ち、
+ * 取りこぼした活動を拾い直す。
  */
 export function startBackgroundSync(callback?: OnSyncComplete): void {
+  // 二重起動を防止
   if (syncTimer) {
     console.log("[BGSync] Background sync already running");
     return;
@@ -160,19 +169,19 @@ export function startBackgroundSync(callback?: OnSyncComplete): void {
     `[BGSync] Starting background sync (interval: ${SYNC_INTERVAL_MS / 1000}s)`
   );
 
-  // Run first cycle after a short delay (give server time to start)
+  // サーバー起動直後の負荷を避けるため、少し遅らせて最初のサイクルを実行
   setTimeout(() => {
     runSyncCycle();
   }, 10_000);
 
-  // Then run periodically
+  // 以降は一定間隔で繰り返し実行
   syncTimer = setInterval(() => {
     runSyncCycle();
   }, SYNC_INTERVAL_MS);
 }
 
 /**
- * Stop the background sync timer.
+ * バックグラウンド同期のタイマーを停止する。
  */
 export function stopBackgroundSync(): void {
   if (syncTimer) {

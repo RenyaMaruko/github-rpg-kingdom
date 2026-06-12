@@ -7,28 +7,28 @@ import {
   fetchHasData,
 } from "../api/activities.api";
 
-const POLL_INTERVAL = 2000; // Poll every 2 seconds while syncing
+const POLL_INTERVAL = 2000; // 同期中は2秒ごとにステータスをポーリングする
 
 /**
- * Hook to manage the initial sync flow.
- * 1. On mount, checks if user has data
- * 2. If no data, triggers sync
- * 3. While syncing, polls for status
- * 4. When complete, returns summary data
+ * 初回同期の流れを管理するフック。
+ * 1. マウント時にユーザーのデータが既にあるか確認する
+ * 2. データが無ければ同期を開始する
+ * 3. 同期中はステータスをポーリングする
+ * 4. 完了したらサマリーデータを返す
  */
 export function useSync() {
   const queryClient = useQueryClient();
   const [syncStatus, setSyncStatus] = useState<SyncStatus>({ status: "idle" });
   const hasTriggered = useRef(false);
 
-  // Check if user has existing data
+  // ユーザーの既存データの有無を確認する
   const hasDataQuery = useQuery({
     queryKey: ["activities", "has-data"],
     queryFn: fetchHasData,
     retry: 1,
   });
 
-  // Mutation to trigger sync
+  // 同期を開始するミューテーション
   const syncMutation = useMutation({
     mutationFn: triggerSync,
     onSuccess: (data) => {
@@ -42,7 +42,7 @@ export function useSync() {
     },
   });
 
-  // Poll sync status while syncing
+  // 同期中だけステータスをポーリングするクエリ
   const statusQuery = useQuery({
     queryKey: ["activities", "sync-status"],
     queryFn: fetchSyncStatus,
@@ -51,7 +51,7 @@ export function useSync() {
     retry: 1,
   });
 
-  // When hasData result comes back, trigger sync if needed
+  // hasData の結果が返ってきたら、必要に応じて同期を開始する
   useEffect(() => {
     if (
       hasDataQuery.data &&
@@ -64,7 +64,7 @@ export function useSync() {
     }
   }, [hasDataQuery.data, syncMutation]);
 
-  // Update sync status from polling
+  // ポーリング結果で同期ステータスを更新する
   useEffect(() => {
     if (statusQuery.data) {
       setSyncStatus(statusQuery.data);
@@ -72,19 +72,20 @@ export function useSync() {
         statusQuery.data.status === "completed" ||
         statusQuery.data.status === "error"
       ) {
-        // Stop polling and invalidate related queries
+        // ポーリングを止めて関連クエリを無効化する
         queryClient.invalidateQueries({ queryKey: ["activities"] });
       }
     }
   }, [statusQuery.data, queryClient]);
 
-  // If user already has data, mark as completed
+  // 既にデータがある場合は完了扱いにする
   useEffect(() => {
     if (hasDataQuery.data?.hasData) {
       setSyncStatus({ status: "completed", message: "Data already synced" });
     }
   }, [hasDataQuery.data]);
 
+  // エラー時などに同期フローを最初からやり直す
   const retry = useCallback(() => {
     hasTriggered.current = false;
     setSyncStatus({ status: "idle" });

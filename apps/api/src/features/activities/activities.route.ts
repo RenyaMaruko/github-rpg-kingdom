@@ -15,22 +15,22 @@ import {
 import type { OnSyncComplete } from "./activities.service";
 
 /**
- * Factory function to create the activities route.
- * Accepts an onSyncComplete callback injected from the composition root (app.ts)
- * to avoid cross-feature imports (Architecture rule: features must not import from each other).
+ * activities ルートを生成するファクトリ関数。
+ * onSyncComplete コールバックはコンポジションルート（app.ts）から注入する。
+ * これは feature 間の直接 import を避けるため（アーキテクチャ規約: feature 同士は import しない）。
  */
 export function createActivitiesRoute(onSyncComplete?: OnSyncComplete) {
   return new Hono()
     /**
      * POST /activities/sync
-     * Trigger initial sync of GitHub data.
-     * Only runs if no data exists yet (idempotent).
+     * GitHub データの初回同期をトリガーする。
+     * まだデータが無い場合のみ実行する（冪等）。
      */
     .post("/sync", authMiddleware, async (c) => {
       const user = c.get("user");
 
       try {
-        // Get access token from infrastructure layer (not from auth feature)
+        // アクセストークンは infrastructure 層から取得する（auth feature 経由ではない）
         const accessToken = await getUserAccessToken(user.sub);
         if (!accessToken) {
           return c.json(
@@ -42,9 +42,9 @@ export function createActivitiesRoute(onSyncComplete?: OnSyncComplete) {
           );
         }
 
-        // Pass accessToken and username to service to avoid cross-feature imports.
-        // The onSyncComplete callback generates/updates the character after sync.
-        // This is injected from the composition root to maintain feature isolation.
+        // feature 間の import を避けるため accessToken と username をサービスに渡す。
+        // onSyncComplete コールバックは同期後にキャラクターを生成・更新する。
+        // feature の独立性を保つためコンポジションルートから注入される。
         const status = await triggerInitialSync(
           user.sub,
           accessToken,
@@ -53,6 +53,7 @@ export function createActivitiesRoute(onSyncComplete?: OnSyncComplete) {
         );
         return c.json(status);
       } catch (error) {
+        // 同期トリガー中の予期しないエラー
         console.error("Sync trigger error:", error);
         return c.json(
           {
@@ -65,7 +66,7 @@ export function createActivitiesRoute(onSyncComplete?: OnSyncComplete) {
     })
     /**
      * GET /activities/sync/status
-     * Check the current sync status.
+     * 現在の同期ステータスを確認する。
      */
     .get("/sync/status", authMiddleware, (c) => {
       const user = c.get("user");
@@ -74,8 +75,8 @@ export function createActivitiesRoute(onSyncComplete?: OnSyncComplete) {
     })
     /**
      * POST /activities/refresh
-     * Trigger a refresh of GitHub data (re-sync for users who already have data).
-     * This is used by the dashboard "update" button and the background sync job.
+     * GitHub データの再取得をトリガーする（既にデータを持つユーザー向けの再同期）。
+     * ダッシュボードの「更新」ボタンやバックグラウンド同期ジョブから利用される。
      */
     .post("/refresh", authMiddleware, async (c) => {
       const user = c.get("user");
@@ -100,6 +101,7 @@ export function createActivitiesRoute(onSyncComplete?: OnSyncComplete) {
         );
         return c.json(status);
       } catch (error) {
+        // 更新トリガー中の予期しないエラー
         console.error("Refresh trigger error:", error);
         return c.json(
           {
@@ -112,7 +114,7 @@ export function createActivitiesRoute(onSyncComplete?: OnSyncComplete) {
     })
     /**
      * GET /activities/has-data
-     * Check if the user has any synced activity data.
+     * ユーザーが同期済みの活動データを持っているかを確認する。
      */
     .get("/has-data", authMiddleware, async (c) => {
       const user = c.get("user");
@@ -121,7 +123,7 @@ export function createActivitiesRoute(onSyncComplete?: OnSyncComplete) {
     })
     /**
      * GET /activities/summary
-     * Get the user's activity summary totals.
+     * ユーザーの活動サマリー（種別ごとの合計）を取得する。
      */
     .get("/summary", authMiddleware, async (c) => {
       const user = c.get("user");
@@ -130,19 +132,21 @@ export function createActivitiesRoute(onSyncComplete?: OnSyncComplete) {
         const summary = await getUserActivitySummary(user.sub);
         return c.json(summary);
       } catch (error) {
+        // サマリー取得時のエラー
         console.error("Summary fetch error:", error);
         return c.json({ error: "Failed to fetch activity summary" }, 500);
       }
     })
     /**
      * GET /activities/repositories
-     * Get the user's activity data grouped by repository.
+     * ユーザーの活動データをリポジトリ単位でまとめて取得する。
      */
     .get("/repositories", authMiddleware, async (c) => {
       const user = c.get("user");
 
       try {
         const repos = await getUserRepositoryActivities(user.sub);
+        // DB のスネークケースをレスポンス用にキャメルケースへ整形
         return c.json(
           repos.map((r) => ({
             repositoryName: r.repository_name,
@@ -152,6 +156,7 @@ export function createActivitiesRoute(onSyncComplete?: OnSyncComplete) {
           }))
         );
       } catch (error) {
+        // リポジトリ別活動の取得時のエラー
         console.error("Repository activities fetch error:", error);
         return c.json(
           { error: "Failed to fetch repository activities" },
@@ -161,16 +166,18 @@ export function createActivitiesRoute(onSyncComplete?: OnSyncComplete) {
     })
     /**
      * GET /activities/contributions
-     * Get contribution calendar data for the contribution graph.
+     * コントリビューショングラフ用のカレンダーデータを取得する。
      */
     .get("/contributions", authMiddleware, async (c) => {
       const user = c.get("user");
 
       try {
+        // カレンダーデータと連続日数（ストリーク）をあわせて返す
         const calendar = await getUserContributionCalendar(user.sub);
         const streak = await getUserStreak(user.sub);
         return c.json({ calendar, streak });
       } catch (error) {
+        // コントリビューションデータの取得時のエラー
         console.error("Contributions fetch error:", error);
         return c.json(
           { error: "Failed to fetch contribution data" },
@@ -180,7 +187,7 @@ export function createActivitiesRoute(onSyncComplete?: OnSyncComplete) {
     })
     /**
      * GET /activities/recent
-     * Get recent activities for the activity feed.
+     * 活動フィード用の最近の活動を取得する。
      */
     .get("/recent", authMiddleware, async (c) => {
       const user = c.get("user");
@@ -189,6 +196,7 @@ export function createActivitiesRoute(onSyncComplete?: OnSyncComplete) {
         const activities = await getUserRecentActivities(user.sub, 5);
         return c.json({ activities });
       } catch (error) {
+        // 最近の活動の取得時のエラー
         console.error("Recent activities fetch error:", error);
         return c.json(
           { error: "Failed to fetch recent activities" },

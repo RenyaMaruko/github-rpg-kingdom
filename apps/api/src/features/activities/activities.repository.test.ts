@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import { db, sql } from "@github-rpg/db";
 
-// Import directly to test
+// テスト対象を直接 import する
 import {
   upsertActivity,
   batchUpsertActivities,
@@ -10,20 +10,19 @@ import {
 } from "./activities.repository";
 
 /**
- * Integration tests for activities.repository.ts
- * These tests run against the real database to verify UPSERT idempotency
- * and query correctness.
+ * activities.repository.ts の結合テスト。
+ * UPSERT の冪等性とクエリの正しさを、実際の DB に対して検証する。
  *
- * Requires: PostgreSQL running at DATABASE_URL
+ * 前提: DATABASE_URL で PostgreSQL が起動していること
  */
 
-// Test user ID (we'll create a test user for FK constraint)
+// テスト用ユーザーID（外部キー制約を満たすためにテストユーザーを作成する）
 const TEST_USER_ID = "00000000-0000-0000-0000-000000000099";
 const TEST_GITHUB_ID = 999999;
 
 describe("activities.repository (integration)", () => {
   beforeAll(async () => {
-    // Create a test user to satisfy foreign key constraints
+    // 外部キー制約を満たすためにテストユーザーを作成
     await db.execute(sql`
       INSERT INTO users (id, github_id, username, avatar_url, access_token)
       VALUES (${TEST_USER_ID}, ${TEST_GITHUB_ID}, 'test-repo-user', 'https://example.com/avatar.png', 'encrypted-token')
@@ -33,7 +32,7 @@ describe("activities.repository (integration)", () => {
   });
 
   afterAll(async () => {
-    // Clean up test data
+    // テストデータを後片付けする
     await db.execute(sql`
       DELETE FROM user_activities WHERE user_id = ${TEST_USER_ID}
     `);
@@ -43,7 +42,7 @@ describe("activities.repository (integration)", () => {
   });
 
   beforeEach(async () => {
-    // Clean activities before each test
+    // 各テストの前に活動データをクリアする
     await db.execute(sql`
       DELETE FROM user_activities WHERE user_id = ${TEST_USER_ID}
     `);
@@ -87,7 +86,7 @@ describe("activities.repository (integration)", () => {
         count: 10,
       };
 
-      // Insert twice
+      // 同じデータを2回挿入する
       await upsertActivity(params);
       await upsertActivity(params);
 
@@ -99,7 +98,7 @@ describe("activities.repository (integration)", () => {
           AND action_type = 'commit'
       `);
 
-      // Should still be only 1 row
+      // 行数は1のまま（重複しない）
       expect(result.length).toBe(1);
     });
 
@@ -113,7 +112,7 @@ describe("activities.repository (integration)", () => {
         count: 10,
       });
 
-      // Upsert with different count
+      // count を変えて再 upsert する
       await upsertActivity({
         userId: TEST_USER_ID,
         activityDate: "2024-06-01",
@@ -222,7 +221,7 @@ describe("activities.repository (integration)", () => {
         },
       ];
 
-      // Call batch upsert twice with the same data
+      // 同じデータでバッチ upsert を2回呼ぶ
       await batchUpsertActivities(activities);
       await batchUpsertActivities(activities);
 
@@ -233,7 +232,7 @@ describe("activities.repository (integration)", () => {
       `);
 
       const row = result[0] as unknown as { cnt: string };
-      // Should still be 2 rows, not 4
+      // 4行ではなく2行のまま
       expect(Number(row.cnt)).toBe(2);
     });
   });

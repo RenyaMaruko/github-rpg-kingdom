@@ -2,8 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchContributions } from "../api/activities.api";
 
 /**
- * Hook to fetch the user's contribution calendar and streak.
- * Only enabled when sync is completed.
+ * ユーザーの貢献カレンダーと連続記録（streak）を取得するフック。
+ * 同期（sync）が完了したときだけ有効になる。
  */
 export function useContributions(enabled: boolean) {
   return useQuery({

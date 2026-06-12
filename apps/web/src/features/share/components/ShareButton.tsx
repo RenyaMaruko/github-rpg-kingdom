@@ -7,7 +7,8 @@ interface ShareButtonProps {
 }
 
 /**
- * Share button that opens X (Twitter) share dialog in a new tab.
+ * X（Twitter）のシェアダイアログを新しいタブで開くシェアボタン。
+ * キャラクター・村の情報から共有テキストを組み立てて投稿画面に渡す。
  */
 export function ShareButton({ character, village }: ShareButtonProps) {
   const { openShare } = useShareText({ character, village });
@@ -38,7 +39,7 @@ export function ShareButton({ character, village }: ShareButtonProps) {
         (e.target as HTMLButtonElement).style.backgroundColor = "#f7f1e3";
       }}
     >
-      {/* X (Twitter) icon - simple representation */}
+      {/* X（Twitter）アイコン — シンプルな表現 */}
       <svg
         width="14"
         height="14"

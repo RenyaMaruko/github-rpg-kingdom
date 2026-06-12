@@ -1,7 +1,7 @@
 /**
- * Quick action cards component.
- * Shows two action cards with placeholder banner images.
- * MVP: links only, no actual functionality behind them.
+ * クイックアクションのカード群コンポーネント。
+ * プレースホルダーのバナー画像付きで2枚のアクションカードを表示する。
+ * MVP 段階ではリンクのみで、実際の機能はまだ繋がっていない。
  */
 
 export function QuickActions() {
@@ -35,7 +35,7 @@ export function QuickActions() {
           gap: "12px",
         }}
       >
-        {/* Quest card */}
+        {/* クエストカード */}
         <div
           className="quick-banner"
           style={{
@@ -50,7 +50,7 @@ export function QuickActions() {
           }}
           onClick={() => {}}
         >
-          {/* Placeholder background */}
+          {/* 背景プレースホルダー */}
           <span
             style={{
               position: "absolute",
@@ -69,7 +69,7 @@ export function QuickActions() {
           >
             quest banner art
           </span>
-          {/* Gradient overlay */}
+          {/* グラデーションのオーバーレイ */}
           <div
             style={{
               position: "absolute",
@@ -79,7 +79,7 @@ export function QuickActions() {
               zIndex: 1,
             }}
           />
-          {/* Label */}
+          {/* ラベル */}
           <span
             style={{
               position: "relative",
@@ -98,7 +98,7 @@ export function QuickActions() {
           </span>
         </div>
 
-        {/* Village card */}
+        {/* 村カード */}
         <div
           className="quick-banner"
           style={{
@@ -113,7 +113,7 @@ export function QuickActions() {
           }}
           onClick={() => {}}
         >
-          {/* Placeholder background (tinted green) */}
+          {/* 背景プレースホルダー（緑がかった色） */}
           <span
             style={{
               position: "absolute",
@@ -132,7 +132,7 @@ export function QuickActions() {
           >
             village banner art
           </span>
-          {/* Gradient overlay */}
+          {/* グラデーションのオーバーレイ */}
           <div
             style={{
               position: "absolute",
@@ -142,7 +142,7 @@ export function QuickActions() {
               zIndex: 1,
             }}
           />
-          {/* Label */}
+          {/* ラベル */}
           <span
             style={{
               position: "relative",

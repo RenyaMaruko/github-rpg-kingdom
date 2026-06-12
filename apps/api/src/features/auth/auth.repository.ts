@@ -11,6 +11,11 @@ interface UserRow {
   updated_at: Date;
 }
 
+/**
+ * GitHub の ID からユーザーを1件取得する。
+ * 該当が無ければ null を返す。アクセストークンは暗号化して保存しているため、
+ * 返す前に復号する。
+ */
 export async function findUserByGithubId(githubId: number): Promise<UserRow | null> {
   const result = await db.execute(sql`
     SELECT id, github_id, username, avatar_url, access_token, created_at, updated_at
@@ -18,25 +23,30 @@ export async function findUserByGithubId(githubId: number): Promise<UserRow | nu
     WHERE github_id = ${githubId}
   `);
 
+  // 該当ユーザーがいなければ null
   if (result.length === 0) {
     return null;
   }
 
   const row = result[0] as unknown as UserRow;
-  // Decrypt access_token before returning
+  // 返す前にアクセストークンを復号する
   if (row.access_token) {
     row.access_token = decrypt(row.access_token);
   }
   return row;
 }
 
+/**
+ * ユーザーを upsert する（github_id が既にあれば更新、無ければ挿入）。
+ * OAuth ログイン時に呼ばれ、最新のユーザー情報とトークンを保存する。
+ */
 export async function upsertUser(params: {
   githubId: number;
   username: string;
   avatarUrl: string;
   accessToken: string;
 }): Promise<UserRow> {
-  // Encrypt access_token before storing
+  // 保存前にアクセストークンを暗号化する
   const encryptedToken = encrypt(params.accessToken);
 
   const result = await db.execute(sql`
@@ -51,7 +61,7 @@ export async function upsertUser(params: {
   `);
 
   const row = result[0] as unknown as UserRow;
-  // Decrypt access_token in the returned row
+  // 返却する行のアクセストークンを復号する
   if (row.access_token) {
     row.access_token = decrypt(row.access_token);
   }

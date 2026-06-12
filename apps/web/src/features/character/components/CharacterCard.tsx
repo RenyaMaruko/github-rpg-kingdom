@@ -6,13 +6,14 @@ interface CharacterCardProps {
 }
 
 /**
- * Character card component displaying level, job, and stats.
- * Follows the design mock's character card layout with Japanese labels.
+ * キャラクターのレベル・職業・ステータスを表示するカードコンポーネント。
+ * デザインモックのレイアウトに合わせ、日本語ラベルで描画する。
  */
 export function CharacterCard({ character }: CharacterCardProps) {
+  // 職業の英語キーを日本語表示名に変換（未定義なら元のキーをそのまま使う）
   const jobDisplayName = JOB_DISPLAY_NAMES_JA[character.job] || character.job;
 
-  // Calculate EXP progress for the bar
+  // EXP バーの進捗（現レベル内で次レベルまでどれだけ進んだか）を算出する
   const currentExp = character.totalExp;
   const expForNextLevel = estimateExpForLevel(character.level + 1);
   const expForCurrentLevel = estimateExpForLevel(character.level);
@@ -35,7 +36,7 @@ export function CharacterCard({ character }: CharacterCardProps) {
         minWidth: 0,
       }}
     >
-      {/* Header: Card title + Level */}
+      {/* ヘッダー: カードタイトルとレベルを左右に配置 */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
         <span
           style={{
@@ -78,7 +79,7 @@ export function CharacterCard({ character }: CharacterCardProps) {
         </div>
       </div>
 
-      {/* Portrait placeholder */}
+      {/* キャラクター立ち絵のプレースホルダー（後でアートに差し替え予定） */}
       <div
         className="char-portrait"
         style={{
@@ -106,7 +107,7 @@ export function CharacterCard({ character }: CharacterCardProps) {
         (pixel hero)
       </div>
 
-      {/* EXP Bar */}
+      {/* EXP バー（現在値 / 次レベル必要値 と進捗バー） */}
       <div style={{ marginBottom: "2px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", color: "#919ba6", marginBottom: "5px" }}>
           <span>EXP</span>
@@ -142,7 +143,7 @@ export function CharacterCard({ character }: CharacterCardProps) {
         </div>
       </div>
 
-      {/* Stats */}
+      {/* ステータス一覧（HP / 攻撃力 / 知力 / 器用さ） */}
       <div
         data-testid="character-stats"
         style={{
@@ -158,7 +159,7 @@ export function CharacterCard({ character }: CharacterCardProps) {
         <StatRow icon={"\u2726"} label={"\u5668\u7528\u3055"} value={character.dexterity} color="#cf9a3f" testId="stat-dexterity" />
       </div>
 
-      {/* Action button */}
+      {/* アクションボタン（キャラクター詳細への導線） */}
       <button
         style={{
           marginTop: "14px",
@@ -187,6 +188,7 @@ export function CharacterCard({ character }: CharacterCardProps) {
   );
 }
 
+// ステータス1行分の表示。アイコン・ラベル・数値を横並びにする
 function StatRow({
   icon,
   label,
@@ -240,15 +242,17 @@ function StatRow({
 }
 
 /**
- * Estimate the total EXP needed for a given level.
- * Inverse of the level formula: level = round(A * ln(exp + B) + C)
- * => exp = e^((level - C) / A) - B
+ * 指定したレベルに到達するのに必要な累計 EXP を推定する。
+ * レベル計算式 level = round(A * ln(exp + B) + C) の逆関数で、
+ * exp = e^((level - C) / A) - B として求めている。
  */
 function estimateExpForLevel(level: number): number {
   const { A, B, C } = LEVEL_CONSTANTS;
 
+  // レベル1以下は必要 EXP 0 とする
   if (level <= 1) return 0;
 
+  // 逆関数で EXP を逆算し、負値を避けて丸める
   const exp = Math.exp((level - C) / A) - B;
   return Math.max(0, Math.round(exp));
 }

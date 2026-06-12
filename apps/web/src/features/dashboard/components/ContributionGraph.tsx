@@ -1,9 +1,9 @@
 import type { ContributionDay } from "../api/activities.api";
 
 /**
- * Contribution graph component (GitHub-style grass calendar).
- * Displays a grid of colored cells representing daily activity,
- * with month labels, day-of-week labels, and streak counter.
+ * 貢献グラフ（GitHub の草カレンダー風）コンポーネント。
+ * 日ごとの活動量を色付きセルのグリッドで表示し、
+ * 月ラベル・曜日ラベル・連続記録カウンターを添える。
  */
 
 interface ContributionGraphProps {
@@ -12,19 +12,19 @@ interface ContributionGraphProps {
 }
 
 /**
- * Contribution level colors matching design tokens.
- * Level 0: no activity, Level 4: maximum activity.
+ * 貢献レベルごとの色（デザイントークンに合わせている）。
+ * レベル0は活動なし、レベル4が最大の活動量。
  */
 const LEVEL_COLORS = [
-  "#ebedf0", // Level 0
-  "#c9e7cc", // Level 1
-  "#9bd3a0", // Level 2
-  "#62b76e", // Level 3
-  "#2f9244", // Level 4
+  "#ebedf0", // レベル0
+  "#c9e7cc", // レベル1
+  "#9bd3a0", // レベル2
+  "#62b76e", // レベル3
+  "#2f9244", // レベル4
 ];
 
 /**
- * Determine the color level for a contribution count.
+ * 貢献件数から色のレベル（0〜4）を判定する。
  */
 function getLevel(count: number): number {
   if (count === 0) return 0;
@@ -35,28 +35,28 @@ function getLevel(count: number): number {
 }
 
 /**
- * Build 26 weeks of daily data, padded to fill the grid.
- * Each cell represents one day. The grid flows column-first (7 rows per column).
+ * グリッドを埋めるため、26週分の日次データを組み立てる。
+ * 各セルが1日に対応し、グリッドは列優先（1列7行）で並ぶ。
  */
 function buildGridData(calendar: ContributionDay[]): Array<{ date: string; count: number }> {
   const WEEKS = 26;
   const TOTAL_DAYS = WEEKS * 7;
 
-  // Build a map of date -> count from calendar data
+  // カレンダーデータから「日付 -> 件数」のマップを作る
   const countMap = new Map<string, number>();
   for (const entry of calendar) {
     countMap.set(entry.date, entry.count);
   }
 
-  // Calculate the end date (today) and start date (26 weeks ago)
+  // 終了日（今日）と開始日（26週前）を計算する
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  // We need to align to the end of the current week (Saturday)
-  // Grid flows: column = week, row = day of week (0=Sun, 6=Sat)
-  const endDayOfWeek = today.getDay(); // 0=Sun
+  // グリッド末尾を今週の週末（土曜）にそろえる。
+  // グリッドは 列=週、行=曜日（0=日, 6=土）で流れる
+  const endDayOfWeek = today.getDay(); // 0=日曜
   const endDate = new Date(today);
-  endDate.setDate(endDate.getDate() + (6 - endDayOfWeek)); // Go to Saturday
+  endDate.setDate(endDate.getDate() + (6 - endDayOfWeek)); // 土曜まで進める
 
   const startDate = new Date(endDate);
   startDate.setDate(startDate.getDate() - TOTAL_DAYS + 1);
@@ -64,10 +64,12 @@ function buildGridData(calendar: ContributionDay[]): Array<{ date: string; count
   const cells: Array<{ date: string; count: number }> = [];
   const current = new Date(startDate);
 
+  // 開始日から1日ずつ進めて全セルを埋める
   for (let i = 0; i < TOTAL_DAYS; i++) {
     const dateStr = current.toISOString().split("T")[0];
     const isFuture = current > today;
     cells.push({
+      // 未来の日付は活動0として扱う
       date: dateStr,
       count: isFuture ? 0 : (countMap.get(dateStr) || 0),
     });
@@ -78,8 +80,8 @@ function buildGridData(calendar: ContributionDay[]): Array<{ date: string; count
 }
 
 /**
- * Get month labels for the grid.
- * Returns an array of { label, position } for each month boundary.
+ * グリッド上部に表示する月ラベルを求める。
+ * 月が切り替わる週ごとに { label, weekIndex } を返す。
  */
 function getMonthLabels(cells: Array<{ date: string; count: number }>): Array<{ label: string; weekIndex: number }> {
   const MONTH_NAMES = [
@@ -90,8 +92,9 @@ function getMonthLabels(cells: Array<{ date: string; count: number }>): Array<{ 
   const labels: Array<{ label: string; weekIndex: number }> = [];
   let lastMonth = -1;
 
+  // 週単位（7セルごと）に走査し、月が変わったところでラベルを追加する
   for (let i = 0; i < cells.length; i += 7) {
-    // First day of this week
+    // その週の先頭日
     const dateStr = cells[i].date;
     const month = new Date(dateStr).getMonth();
 
@@ -108,6 +111,7 @@ function getMonthLabels(cells: Array<{ date: string; count: number }>): Array<{ 
 }
 
 export function ContributionGraph({ calendar, streak }: ContributionGraphProps) {
+  // グリッド用の日次セルと月ラベルを事前に組み立てる
   const cells = buildGridData(calendar);
   const monthLabels = getMonthLabels(cells);
   const WEEKS = 26;
@@ -124,7 +128,7 @@ export function ContributionGraph({ calendar, streak }: ContributionGraphProps) 
           "0 1px 2px rgba(28,40,52,.05), 0 6px 20px rgba(28,40,52,.05)",
       }}
     >
-      {/* Header */}
+      {/* ヘッダー: タイトルと連続記録の表示 */}
       <div
         style={{
           display: "flex",
@@ -169,10 +173,10 @@ export function ContributionGraph({ calendar, streak }: ContributionGraphProps) 
         </span>
       </div>
 
-      {/* Scrollable area: keeps the 26-week grid readable on narrow screens */}
+      {/* スクロール領域: 狭い画面でも26週グリッドを崩さず読めるようにする */}
       <div className="contrib-scroll">
         <div className="contrib-inner">
-          {/* Month labels */}
+          {/* 月ラベル */}
           <div
             style={{
               display: "flex",
@@ -196,7 +200,7 @@ export function ContributionGraph({ calendar, streak }: ContributionGraphProps) 
             ))}
           </div>
 
-          {/* Graph */}
+          {/* グラフ本体（曜日ラベル + セルグリッド） */}
           <div
             style={{
               display: "flex",
@@ -204,7 +208,7 @@ export function ContributionGraph({ calendar, streak }: ContributionGraphProps) 
               marginTop: "5px",
             }}
           >
-            {/* Day labels */}
+            {/* 曜日ラベル */}
             <div
               style={{
                 display: "flex",
@@ -220,7 +224,7 @@ export function ContributionGraph({ calendar, streak }: ContributionGraphProps) 
               <span>Fri</span>
             </div>
 
-            {/* Cells grid */}
+            {/* セルのグリッド（1マス=1日） */}
             <div
               style={{
                 display: "grid",

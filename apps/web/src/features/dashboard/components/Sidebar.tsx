@@ -1,6 +1,6 @@
 /**
- * Sidebar navigation component matching the design mock.
- * Shows logo, nav links, and user info at the bottom.
+ * デザインモックに合わせたサイドバーのナビゲーションコンポーネント。
+ * 上部にロゴ、中央にナビリンク、下部にユーザー情報を表示する。
  */
 
 interface SidebarProps {
@@ -10,12 +10,13 @@ interface SidebarProps {
   } | null;
   characterLevel?: number;
   onLogout: () => void;
-  /** Called when a nav link is clicked (used to close the mobile drawer). */
+  /** ナビリンクをクリックしたときに呼ばれる（モバイルのドロワーを閉じる用途）。 */
   onNavigate?: () => void;
-  /** True when rendered inside the mobile drawer (omits data-testid to avoid duplicates). */
+  /** モバイルのドロワー内で描画される場合は true（data-testid の重複を避けるため省く）。 */
   isDrawer?: boolean;
 }
 
+// サイドバーのナビ項目定義（ラベル・アイコンの SVG パス・選択状態）
 const NAV_ITEMS = [
   {
     key: "home",
@@ -67,10 +68,11 @@ const NAV_ITEMS = [
   },
 ];
 
+// サイドバー本体。ユーザー情報やレベルを受け取り、デスクトップ・ドロワー両方で使い回す
 export function Sidebar({ user, characterLevel, onLogout, onNavigate, isDrawer }: SidebarProps) {
   return (
     <aside className="sidebar">
-      {/* Brand */}
+      {/* ブランド（ロゴ + サービス名） */}
       <div className="sidebar-brand">
         <span
           style={{
@@ -105,7 +107,7 @@ export function Sidebar({ user, characterLevel, onLogout, onNavigate, isDrawer }
         </b>
       </div>
 
-      {/* Navigation */}
+      {/* ナビゲーション（NAV_ITEMS をリンクとして並べる） */}
       <nav className="sidebar-nav">
         {NAV_ITEMS.map((item) => (
           <a
@@ -136,10 +138,10 @@ export function Sidebar({ user, characterLevel, onLogout, onNavigate, isDrawer }
         ))}
       </nav>
 
-      {/* Spacer */}
+      {/* スペーサー（ユーザー情報を下端に押しやる） */}
       <div className="sidebar-spacer" />
 
-      {/* User info */}
+      {/* ユーザー情報（クリックでログアウト） */}
       {user && (
         <div className="sidebar-user" onClick={onLogout} title="Logout">
           <span

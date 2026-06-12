@@ -1,6 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { UserSchema, UserProfileSchema } from "./user.schema";
 
+// ユーザー関連スキーマのバリデーションが、想定どおりに値を許可・拒否するか検証するテスト
+
+// ユーザースキーマが UUID・GitHub ID・URL 形式を正しく検証することを確認する
 describe("UserSchema", () => {
   it("should accept a valid user", () => {
     const valid = {
@@ -52,6 +55,7 @@ describe("UserSchema", () => {
   });
 });
 
+// プロフィールスキーマが必要なフィールドのみを受け入れ、余分なフィールドを除去することを確認する
 describe("UserProfileSchema", () => {
   it("should accept a valid user profile", () => {
     const valid = {

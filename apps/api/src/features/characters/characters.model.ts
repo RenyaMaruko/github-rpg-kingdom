@@ -1,27 +1,27 @@
 /**
- * Character Model Layer - Pure Functions
+ * キャラクター Model 層 - 純粋関数群
  *
- * All game rules for character generation are defined here.
- * These functions are pure: no DB access, no side effects.
- * They take data in and return computed results.
+ * キャラクター生成に関わるゲームルールはすべてここに定義する。
+ * これらの関数は純粋関数（DB アクセスや副作用なし）で、
+ * 入力データを受け取って計算結果を返すだけ。
  */
 
 import type { ActivityInput, JobType, CharacterStats } from "@github-rpg/shared";
 import { EXP_TABLE, LEVEL_CONSTANTS } from "@github-rpg/shared";
 
 // ============================================================
-// Experience & Level Calculation
+// 経験値・レベル計算
 // ============================================================
 
 /**
- * Calculate total experience points from activity counts.
+ * 活動件数から合計経験値を計算する。
  *
- * EXP table:
- * - Commit: +10
- * - PR created: +50
- * - PR merged: +100
- * - Issue resolved: +30
- * - Review: +20
+ * EXP テーブル:
+ * - コミット: +10
+ * - PR 作成: +50
+ * - PR マージ: +100
+ * - Issue 解決: +30
+ * - レビュー: +20
  */
 export function calculateTotalExp(input: ActivityInput): number {
   return (
@@ -34,25 +34,26 @@ export function calculateTotalExp(input: ActivityInput): number {
 }
 
 /**
- * Calculate character level from total experience points using a logarithmic curve.
+ * 合計経験値から対数カーブを使ってキャラクターのレベルを計算する。
  *
- * Calibration targets:
- * - 100 commits (~1,000 EXP) -> Lv 15
- * - 1,000 commits (~10,000 EXP) -> Lv 35
- * - 5,000 commits (~50,000 EXP) -> Lv 55
+ * 調整の目標値:
+ * - コミット100回（約1,000 EXP）-> Lv 15
+ * - コミット1,000回（約10,000 EXP）-> Lv 35
+ * - コミット5,000回（約50,000 EXP）-> Lv 55
  *
- * Formula: level = round(A * ln(totalExp + B) + C)
+ * 計算式: level = round(A * ln(totalExp + B) + C)
  *
- * Constants derived by solving the 3-point system:
+ * 定数は次の3点の連立方程式を解いて導出している:
  *   15 = A * ln(1000 + B) + C
  *   35 = A * ln(10000 + B) + C
  *   55 = A * ln(50000 + B) + C
  *
- * Solving: B = 50_000_000 / 31_000 (~1612.9),
- *          A = 20 / (ln(10000+B) - ln(1000+B)) (~13.408),
- *          C = 15 - A * ln(1000+B) (~-90.496)
+ * 解: B = 50_000_000 / 31_000 (約1612.9),
+ *     A = 20 / (ln(10000+B) - ln(1000+B)) (約13.408),
+ *     C = 15 - A * ln(1000+B) (約-90.496)
  */
 export function calculateLevel(totalExp: number): number {
+  // 経験値が0以下なら最低レベルの1
   if (totalExp <= 0) {
     return 1;
   }
@@ -64,23 +65,23 @@ export function calculateLevel(totalExp: number): number {
 }
 
 // ============================================================
-// Job Determination
+// 職業判定
 // ============================================================
 
 /**
- * Determine the character's job based on activity ratios.
+ * 活動の比率からキャラクターの職業を判定する。
  *
- * Rules:
- * - "warrior"    : commits are dominant (> 60% of total weighted activity)
- * - "sage"       : reviews are dominant (> 30% of total weighted activity)
- * - "hero"       : OSS contributions are significant (> 25% of total activity count)
- * - "adventurer" : balanced / issue-focused (default)
+ * ルール:
+ * - "warrior"    : コミットが支配的（全体の60%超）
+ * - "sage"       : レビューが支配的（全体の30%超）
+ * - "hero"       : OSS コントリビューションが大きい（全活動件数の25%超）
+ * - "adventurer" : バランス型 / Issue 中心（デフォルト）
  *
- * The thresholds are designed so that:
- * - A user who mostly commits gets "warrior"
- * - A user who does lots of code reviews gets "sage"
- * - A user who contributes to others' repos gets "hero"
- * - A balanced user or issue-focused user gets "adventurer"
+ * 閾値は次の意図で設計している:
+ * - 主にコミットするユーザーは "warrior"
+ * - コードレビューを多くこなすユーザーは "sage"
+ * - 他人のリポジトリへ貢献するユーザーは "hero"
+ * - バランス型や Issue 中心のユーザーは "adventurer"
  */
 export function determineJob(input: ActivityInput): JobType {
   const totalActivity =
@@ -90,50 +91,51 @@ export function determineJob(input: ActivityInput): JobType {
     input.totalReviews +
     input.totalIssues;
 
-  // No activity: default to adventurer
+  // 活動が無い場合はデフォルトで adventurer
   if (totalActivity === 0) {
     return "adventurer";
   }
 
+  // 各種別の比率を算出
   const commitRatio = input.totalCommits / totalActivity;
   const reviewRatio = input.totalReviews / totalActivity;
   const ossRatio = input.ossContributions / totalActivity;
 
-  // Priority order: hero > sage > warrior > adventurer
-  // Hero: OSS contributions are significant
+  // 優先順位: hero > sage > warrior > adventurer
+  // hero: OSS コントリビューションが大きい
   if (ossRatio > 0.25) {
     return "hero";
   }
 
-  // Sage: reviews are dominant
+  // sage: レビューが支配的
   if (reviewRatio > 0.30) {
     return "sage";
   }
 
-  // Warrior: commits are dominant
+  // warrior: コミットが支配的
   if (commitRatio > 0.60) {
     return "warrior";
   }
 
-  // Default: adventurer (balanced or issue-focused)
+  // デフォルト: adventurer（バランス型 / Issue 中心）
   return "adventurer";
 }
 
 // ============================================================
-// Status Calculation
+// ステータス計算
 // ============================================================
 
 /**
- * Calculate character stats from activity data.
+ * 活動データからキャラクターのステータスを計算する。
  *
- * - HP: based on total activity volume (broad measure of engagement)
- * - Attack: based on commit count (direct code output)
- * - Intelligence: based on review count (code review wisdom)
- * - Dexterity: based on PR count (crafting pull requests)
+ * - HP: 総活動量に基づく（エンゲージメントの広さ）
+ * - 攻撃力: コミット数に基づく（コード出力量の直接指標）
+ * - 知力: レビュー数に基づく（コードレビューの知恵）
+ * - 器用さ: PR 数に基づく（プルリクエストを作る技量）
  *
- * Stats use a square root curve to provide diminishing returns,
- * preventing stats from becoming astronomically large for very active users.
- * Base stats start at 10 and scale from there.
+ * 各ステータスは平方根カーブを使って逓減させ、
+ * 非常に活発なユーザーでも値が極端に大きくならないようにしている。
+ * 基礎値は10から始まる。
  */
 export function calculateStats(input: ActivityInput): CharacterStats {
   const totalActivity =
@@ -152,12 +154,12 @@ export function calculateStats(input: ActivityInput): CharacterStats {
 }
 
 // ============================================================
-// Full Character Generation
+// キャラクター全体の生成
 // ============================================================
 
 /**
- * Generate complete character data from activity input.
- * This is a pure function - no side effects.
+ * 活動入力からキャラクターの完全なデータを生成する。
+ * 純粋関数（副作用なし）で、レベル・職業・経験値・各ステータスをまとめて返す。
  */
 export function generateCharacterData(input: ActivityInput): {
   level: number;

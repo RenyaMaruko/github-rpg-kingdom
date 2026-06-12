@@ -1,6 +1,11 @@
 import { getLoginUrl } from "../api/auth.api";
 
+/**
+ * ログインページ。
+ * サービス名の紹介と「GitHub でログイン」ボタンだけのシンプルな画面。
+ */
 export function LoginPage() {
+  // ボタン押下で GitHub OAuth の認証ページへ遷移する
   const handleLogin = () => {
     window.location.href = getLoginUrl();
   };

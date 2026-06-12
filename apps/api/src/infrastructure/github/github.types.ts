@@ -1,7 +1,8 @@
 /**
- * GitHub GraphQL API response types
+ * GitHub GraphQL API のレスポンスに対応する型定義群。
  */
 
+// GraphQL API の共通レスポンス形（data と errors を持つ）
 export interface GitHubGraphQLResponse<T> {
   data: T;
   errors?: Array<{
@@ -11,6 +12,7 @@ export interface GitHubGraphQLResponse<T> {
   }>;
 }
 
+// コントリビューションカレンダー（日別の合計件数）
 export interface ContributionCalendar {
   totalContributions: number;
   weeks: Array<{
@@ -21,6 +23,7 @@ export interface ContributionCalendar {
   }>;
 }
 
+// 期間内のコントリビューション一式（合計値とリポジトリ別の内訳）
 export interface ContributionsCollection {
   totalCommitContributions: number;
   totalPullRequestContributions: number;
@@ -77,6 +80,7 @@ export interface ContributionsCollection {
   }>;
 }
 
+// コントリビューション取得クエリのレスポンス全体
 export interface UserContributionsData {
   user: {
     login: string;
@@ -84,6 +88,7 @@ export interface UserContributionsData {
   };
 }
 
+// マージ済み PR 取得クエリのレスポンス全体（ページネーション情報を含む）
 export interface MergedPRsData {
   user: {
     pullRequests: {
@@ -106,7 +111,7 @@ export interface MergedPRsData {
 }
 
 /**
- * Parsed activity data ready for DB insertion
+ * DB 挿入用にパース済みの活動データ。
  */
 export interface ParsedActivity {
   activityDate: string;
@@ -116,6 +121,7 @@ export interface ParsedActivity {
   count: number;
 }
 
+// fetchAllGitHubData が返す、サマリー合計値と活動レコードをまとめた型
 export interface FetchedGitHubData {
   totalCommits: number;
   totalPRsCreated: number;

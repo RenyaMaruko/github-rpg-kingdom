@@ -1,9 +1,9 @@
 /**
- * Village Model Layer - Pure Functions
+ * 村 Model 層 - 純粋関数群
  *
- * All game rules for village computation are defined here.
- * These functions are pure: no DB access, no side effects.
- * They take data in and return computed results.
+ * 村の計算に関わるゲームルールはすべてここに定義する。
+ * これらの関数は純粋関数（DB アクセスや副作用なし）で、
+ * 入力データを受け取って計算結果を返すだけ。
  */
 
 import type { ActivitySummary } from "@github-rpg/shared";
@@ -16,22 +16,22 @@ import {
 } from "@github-rpg/shared";
 
 // ============================================================
-// Building Level Calculation
+// 建物レベル計算
 // ============================================================
 
 /**
- * Calculate a single building's level from an activity count.
+ * 活動件数から建物1棟のレベルを計算する。
  *
- * Uses a logarithmic curve:
+ * 対数カーブを使う:
  *   level = floor(A * ln(count + 1)) + 1
  *
- * This ensures:
- * - 0 activity -> level 1 (minimum, since ln(1)=0)
- * - Small activity gives a meaningful level (e.g., 10 -> Lv 3-4)
- * - Very high activity doesn't produce astronomically high levels
- * - The curve has diminishing returns (logarithmic growth)
+ * これにより以下を満たす:
+ * - 活動0 -> レベル1（ln(1)=0 なので最低値）
+ * - 少しの活動でも意味のあるレベルになる（例: 10 -> Lv 3-4）
+ * - 非常に多い活動でもレベルが極端に大きくならない
+ * - 逓減カーブ（対数的な伸び）になる
  *
- * Examples with A = 1.2:
+ * A = 1.2 のときの例:
  * - count=0   -> floor(1.2 * ln(1))  + 1 = floor(0)    + 1 = 1
  * - count=5   -> floor(1.2 * ln(6))  + 1 = floor(2.15) + 1 = 3
  * - count=10  -> floor(1.2 * ln(11)) + 1 = floor(2.88) + 1 = 3
@@ -41,6 +41,7 @@ import {
  * - count=5000-> floor(1.2 * ln(5001))+ 1= floor(10.22)+ 1 = 11
  */
 export function calculateBuildingLevel(count: number): number {
+  // 負の値は最低レベルの1に丸める
   if (count < 0) {
     return 1;
   }
@@ -48,14 +49,14 @@ export function calculateBuildingLevel(count: number): number {
 }
 
 /**
- * Calculate all building levels from activity summary.
+ * 活動サマリーから全建物のレベルを計算する。
  *
- * Mapping:
- * - Smithy (Blacksmith): commit count
- * - House: PR created count
- * - Castle: PR merged count
- * - Farm: issue resolved count
- * - Library: review count
+ * 対応関係:
+ * - 鍛冶屋（smithy）: コミット数
+ * - 家（house）: PR 作成数
+ * - 城（castle）: PR マージ数
+ * - 農場（farm）: Issue 解決数
+ * - 図書館（library）: レビュー数
  */
 export function calculateBuildingLevels(
   summary: ActivitySummary
@@ -70,16 +71,16 @@ export function calculateBuildingLevels(
 }
 
 // ============================================================
-// Village Level Calculation
+// 村レベル計算
 // ============================================================
 
 /**
- * Calculate the village level from building levels.
+ * 各建物のレベルから村全体のレベルを計算する。
  *
- * Village level = floor(sum of all building levels / VILLAGE_LEVEL_DIVISOR) + 1
+ * 村レベル = floor(全建物レベルの合計 / VILLAGE_LEVEL_DIVISOR) + 1
  *
- * This represents the average development of the village.
- * A village with all buildings at level 5 would be:
+ * 村の平均的な発展度合いを表す。
+ * 全建物がレベル5の村なら:
  *   floor(25 / 5) + 1 = 6
  */
 export function calculateVillageLevel(buildingLevels: BuildingLevels): number {
@@ -94,22 +95,23 @@ export function calculateVillageLevel(buildingLevels: BuildingLevels): number {
 }
 
 // ============================================================
-// Population Calculation
+// 人口計算
 // ============================================================
 
 /**
- * Calculate the village population.
+ * 村の人口を計算する。
  *
- * Population is based on PR created count (house building),
- * because PR creation = building houses = more residents.
+ * 人口は PR 作成数（家の建物）に基づく。
+ * PR 作成 = 家を建てる = 住民が増える、という見立て。
  *
- * Formula: population = POPULATION_BASE + totalPRsCreated * POPULATION_PER_PR
+ * 計算式: population = POPULATION_BASE + totalPRsCreated * POPULATION_PER_PR
  *
- * This ensures:
- * - A minimum population of POPULATION_BASE even with no PRs
- * - More PRs = more population (linear growth for simplicity)
+ * これにより以下を満たす:
+ * - PR が0でも最低 POPULATION_BASE の人口がいる
+ * - PR が多いほど人口が増える（単純化のため線形に増加）
  */
 export function calculatePopulation(totalPRsCreated: number): number {
+  // 負の値なら基礎人口を返す
   if (totalPRsCreated < 0) {
     return POPULATION_BASE;
   }
@@ -117,25 +119,25 @@ export function calculatePopulation(totalPRsCreated: number): number {
 }
 
 // ============================================================
-// Village Name Generation
+// 村名生成
 // ============================================================
 
 /**
- * Generate the village name from the user's username.
+ * ユーザー名から村の名前を生成する。
  *
- * Format: "username Kingdom" (username 王国)
+ * フォーマット: 「username王国」
  */
 export function generateVillageName(username: string): string {
   return `${username}\u738B\u56FD`; // username王国
 }
 
 // ============================================================
-// Full Village Data Generation
+// 村データ全体の生成
 // ============================================================
 
 /**
- * Generate complete village data from activity summary and username.
- * This is a pure function - no side effects, no DB access.
+ * 活動サマリーとユーザー名から村の完全なデータを生成する。
+ * 純粋関数（副作用・DB アクセスなし）で、村名・レベル・人口・各建物レベルをまとめて返す。
  */
 export function generateVillageData(
   username: string,

@@ -10,9 +10,9 @@ interface UpsertActivityParams {
 }
 
 /**
- * Upsert a single activity record.
- * If a record with the same (user_id, activity_date, repository_name, action_type) exists,
- * it updates the count. This ensures idempotency.
+ * 活動レコードを1件 upsert する。
+ * (user_id, activity_date, repository_name, action_type) が同じレコードが既にあれば
+ * count を更新する。これにより冪等性（同じ同期を2回流しても重複しない）を担保する。
  */
 export async function upsertActivity(
   params: UpsertActivityParams
@@ -28,18 +28,19 @@ export async function upsertActivity(
 }
 
 /**
- * Batch upsert multiple activity records within a single Drizzle transaction.
- * This is significantly more performant than individual inserts,
- * and ensures atomicity -- either all records are inserted or none.
+ * 複数の活動レコードを Drizzle のトランザクション内でまとめて upsert する。
+ * 1件ずつ INSERT するより大幅に高速で、かつ原子性を保証する
+ * （全件入るか、1件も入らないかのどちらか）。
  */
 export async function batchUpsertActivities(
   activities: UpsertActivityParams[]
 ): Promise<void> {
+  // 空配列なら何もしない
   if (activities.length === 0) {
     return;
   }
 
-  // Use Drizzle ORM's transaction API for atomicity and performance
+  // 原子性とパフォーマンスのため Drizzle のトランザクション API を使う
   await db.transaction(async (tx) => {
     for (const activity of activities) {
       await tx.execute(sql`
@@ -55,8 +56,8 @@ export async function batchUpsertActivities(
 }
 
 /**
- * Check if a user has any activity data already synced.
- * Used to determine if initial sync is needed.
+ * ユーザーに同期済みの活動データが1件でも存在するかを判定する。
+ * 初回同期が必要かどうかの判断に使う。
  */
 export async function hasUserActivities(userId: string): Promise<boolean> {
   const result = await db.execute(sql`
@@ -70,7 +71,8 @@ export async function hasUserActivities(userId: string): Promise<boolean> {
 }
 
 /**
- * Get activity summary totals for a user.
+ * ユーザーの活動サマリー（種別ごとの合計件数）を取得する。
+ * action_type ごとに件数を集計し、活動が無い種別は 0 で返す。
  */
 export async function getActivitySummary(userId: string): Promise<{
   totalCommits: number;
@@ -108,7 +110,7 @@ export async function getActivitySummary(userId: string): Promise<{
 }
 
 /**
- * Get all activities for a user, optionally filtered by action type.
+ * ユーザーの全活動を取得する。action_type を渡すとその種別だけに絞り込む。
  */
 export async function getUserActivities(
   userId: string,
@@ -126,6 +128,7 @@ export async function getUserActivities(
     updated_at: Date;
   }>
 > {
+  // action_type 指定あり: 該当種別のみを新しい日付順で取得
   if (actionType) {
     const result = await db.execute(sql`
       SELECT id, user_id, activity_date, repository_name, is_own_repo, action_type, count, created_at, updated_at
@@ -146,6 +149,7 @@ export async function getUserActivities(
     }>;
   }
 
+  // action_type 指定なし: 全種別を新しい日付順で取得
   const result = await db.execute(sql`
     SELECT id, user_id, activity_date, repository_name, is_own_repo, action_type, count, created_at, updated_at
     FROM user_activities
@@ -166,9 +170,9 @@ export async function getUserActivities(
 }
 
 /**
- * Get contribution calendar data (daily totals) for the last ~6 months (26 weeks).
- * Uses the _daily_total records stored from GitHub's contributionCalendar.
- * Returns an array of { date, count } sorted by date ascending.
+ * コントリビューションカレンダー用の日次合計データ（直近約6ヶ月 / 26週分）を取得する。
+ * GitHub の contributionCalendar から保存した _daily_total レコードを参照する。
+ * { date, count } の配列を日付の昇順で返す。
  */
 export async function getContributionCalendar(
   userId: string
@@ -191,11 +195,12 @@ export async function getContributionCalendar(
 }
 
 /**
- * Get the user's current contribution streak (consecutive days with activity).
- * Counts backward from yesterday (today may not be complete yet) or today if there is activity.
+ * ユーザーの現在の連続コントリビューション日数（ストリーク）を取得する。
+ * 今日はまだ完了していない可能性があるため、今日に活動があれば今日から、
+ * 無ければ昨日から、過去に向かって連続日数を数える。
  */
 export async function getStreakDays(userId: string): Promise<number> {
-  // Get all daily totals ordered by date descending
+  // 活動のあった日次合計を日付の降順で全件取得
   const result = await db.execute(sql`
     SELECT activity_date AS date
     FROM user_activities
@@ -209,28 +214,29 @@ export async function getStreakDays(userId: string): Promise<number> {
   const rows = result as unknown as Array<{ date: string }>;
   if (rows.length === 0) return 0;
 
-  // Build a set of active dates
+  // 活動のあった日付の集合を作る
   const activeDates = new Set(
     rows.map((r) => {
       const d = typeof r.date === "string" ? r.date : String(r.date);
-      // Handle date objects that may come as "YYYY-MM-DDT..." format
+      // "YYYY-MM-DDT..." 形式で来る日付にも対応して日付部分だけ取り出す
       return d.split("T")[0];
     })
   );
 
-  // Start from today and count consecutive days backward
+  // 今日を起点に過去へ向かって連続日数を数える
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
   let streak = 0;
   let current = new Date(today);
 
-  // If today has no activity, start from yesterday
+  // 今日に活動が無ければ昨日を起点にする
   const todayStr = current.toISOString().split("T")[0];
   if (!activeDates.has(todayStr)) {
     current.setDate(current.getDate() - 1);
   }
 
+  // 活動のある日が続く限り1日ずつ遡ってカウントする
   while (true) {
     const dateStr = current.toISOString().split("T")[0];
     if (activeDates.has(dateStr)) {
@@ -245,8 +251,8 @@ export async function getStreakDays(userId: string): Promise<number> {
 }
 
 /**
- * Get recent activities (most recent per-repo entries, excluding _daily_total).
- * Returns the latest distinct activities for display in the "recent activity" list.
+ * 最近の活動を取得する（リポジトリ単位の直近エントリ。_daily_total は除外）。
+ * ダッシュボードの「最近の活動」リスト表示用に、新しい活動から順に返す。
  */
 export async function getRecentActivities(
   userId: string,
@@ -287,7 +293,8 @@ export async function getRecentActivities(
 }
 
 /**
- * Get activities grouped by repository for a user (for OSS判定).
+ * ユーザーの活動をリポジトリ単位で集計して取得する（OSS判定に利用）。
+ * リポジトリごとに合計件数と、含まれる action_type の一覧を返す。
  */
 export async function getActivitiesByRepository(
   userId: string

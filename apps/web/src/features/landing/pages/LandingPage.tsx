@@ -1,15 +1,16 @@
 import { getLoginUrl } from "../../auth";
 
 /**
- * Landing page shown to unauthenticated users.
- * Introduces the service and provides a login CTA.
+ * 未認証ユーザーに表示するランディングページ。
+ * サービスの紹介と、ログインへの導線（CTA）を提供する。
  *
- * Note: This page imports from auth feature's public API (auth.api.ts)
- * for the login URL. This is acceptable because it only uses a utility
- * function (getLoginUrl) that generates a URL string, not a component
- * or hook that would create tight coupling.
+ * 補足: このページはログインURLのために auth フィーチャーの公開API
+ * （auth.api.ts）を import している。利用しているのはURL文字列を生成する
+ * ユーティリティ関数（getLoginUrl）だけで、密結合を生むコンポーネントや
+ * フックは使っていないため、これは許容される。
  */
 
+// ランディングページの特徴セクションに並べる4項目（アイコン・タイトル・説明文）
 const FEATURES = [
   {
     icon: (
@@ -93,6 +94,7 @@ const FEATURES = [
 ];
 
 export function LandingPage() {
+  // GitHub の OAuth ログインURLへ遷移する
   const handleLogin = () => {
     window.location.href = getLoginUrl();
   };
@@ -105,7 +107,7 @@ export function LandingPage() {
         fontFamily: "'Noto Sans JP', system-ui, sans-serif",
       }}
     >
-      {/* Hero Section */}
+      {/* ヒーローセクション */}
       <header
         style={{
           display: "flex",
@@ -116,7 +118,7 @@ export function LandingPage() {
           textAlign: "center",
         }}
       >
-        {/* Logo icon */}
+        {/* ロゴアイコン */}
         <div
           style={{
             width: "64px",
@@ -207,7 +209,7 @@ export function LandingPage() {
         </button>
       </header>
 
-      {/* Features Section */}
+      {/* 特徴セクション */}
       <section
         style={{
           maxWidth: "960px",
@@ -276,7 +278,7 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* Footer */}
+      {/* フッター */}
       <footer
         style={{
           textAlign: "center",

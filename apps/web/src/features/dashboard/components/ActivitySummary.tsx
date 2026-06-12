@@ -1,9 +1,10 @@
 import type { ActivitySummary as ActivitySummaryType } from "@github-rpg/shared";
 
 /**
- * Activity summary component with 4-column grid.
- * Each card shows an icon, count, and EXP earned.
- * Matches the design mock's sum-grid layout.
+ * 活動サマリーを4カラムのグリッドで表示するコンポーネント。
+ * Commits / PRマージ / Issues解決 / Reviews の4種類を、それぞれ
+ * アイコン・累計件数・獲得EXPのカードとして並べる。
+ * EXP はアクション種別ごとの重み（コミット10 / PRマージ100 / Issue30 / レビュー20）で算出する。
  */
 
 interface ActivitySummaryProps {
@@ -35,7 +36,7 @@ export function ActivitySummary({ summary }: ActivitySummaryProps) {
         活動サマリー
       </div>
       <div className="summary-grid">
-        {/* Commits */}
+        {/* コミット数（1件あたり +10 EXP） */}
         <SummaryCard
           label="Commits"
           value={summary.totalCommits}
@@ -57,7 +58,7 @@ export function ActivitySummary({ summary }: ActivitySummaryProps) {
           }
         />
 
-        {/* PR Merged */}
+        {/* PR\u30DE\u30FC\u30B8\u6570\uFF081\u4EF6\u3042\u305F\u308A +100 EXP\uFF09 */}
         <SummaryCard
           label={`PR\u30DE\u30FC\u30B8`}
           value={summary.totalPRsMerged}
@@ -81,7 +82,7 @@ export function ActivitySummary({ summary }: ActivitySummaryProps) {
           }
         />
 
-        {/* Issues Resolved */}
+        {/* Issue\u89E3\u6C7A\u6570\uFF081\u4EF6\u3042\u305F\u308A +30 EXP\uFF09 */}
         <SummaryCard
           label={`Issues\u89E3\u6C7A`}
           value={summary.totalIssues}
@@ -103,7 +104,7 @@ export function ActivitySummary({ summary }: ActivitySummaryProps) {
           }
         />
 
-        {/* Reviews */}
+        {/* レビュー数（1件あたり +20 EXP） */}
         <SummaryCard
           label="Reviews"
           value={summary.totalReviews}
@@ -129,6 +130,10 @@ export function ActivitySummary({ summary }: ActivitySummaryProps) {
   );
 }
 
+/**
+ * 活動サマリーの1カラム分のカード。
+ * 上部にラベルとアイコン、中央に件数、下部に獲得EXPを縦に並べて表示する。
+ */
 function SummaryCard({
   label,
   value,
@@ -153,7 +158,7 @@ function SummaryCard({
         padding: "12px 13px",
       }}
     >
-      {/* Header row: label + icon */}
+      {/* ヘッダー行: ラベルとアイコンを左右に配置 */}
       <div
         style={{
           display: "flex",
@@ -179,7 +184,7 @@ function SummaryCard({
         </span>
       </div>
 
-      {/* Value */}
+      {/* 件数（Outfit フォントで等幅数字表示） */}
       <div
         style={{
           fontSize: "26px",
@@ -194,7 +199,7 @@ function SummaryCard({
         {value.toLocaleString()}
       </div>
 
-      {/* EXP */}
+      {/* 獲得EXP（緑色で強調） */}
       <div
         style={{
           fontSize: "12px",

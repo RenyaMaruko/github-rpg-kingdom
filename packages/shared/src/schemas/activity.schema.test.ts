@@ -6,6 +6,9 @@ import {
   SyncStatusSchema,
 } from "./activity.schema";
 
+// 活動関連スキーマのバリデーションが、想定どおりに値を許可・拒否するか検証するテスト
+
+// アクション種別 enum が許可された値のみを受け入れることを確認する
 describe("ActionTypeSchema", () => {
   it("should accept valid action types", () => {
     const validTypes = ["commit", "pr_created", "pr_merged", "review", "issue"];
@@ -21,6 +24,7 @@ describe("ActionTypeSchema", () => {
   });
 });
 
+// ユーザー活動スキーマが UUID・真偽値・種別・件数を正しく検証することを確認する
 describe("UserActivitySchema", () => {
   it("should accept a valid user activity", () => {
     const valid = {
@@ -89,6 +93,7 @@ describe("UserActivitySchema", () => {
   });
 });
 
+// 活動サマリースキーマが全フィールドの数値を要求することを確認する
 describe("ActivitySummarySchema", () => {
   it("should accept valid summary", () => {
     const valid = {
@@ -117,7 +122,7 @@ describe("ActivitySummarySchema", () => {
   it("should reject missing fields", () => {
     const invalid = {
       totalCommits: 100,
-      // missing other fields
+      // 他のフィールドが欠けている
     };
     expect(() => ActivitySummarySchema.parse(invalid)).toThrow();
   });
@@ -134,6 +139,7 @@ describe("ActivitySummarySchema", () => {
   });
 });
 
+// 同期状態スキーマが各状態と任意フィールド（メッセージ・サマリー）を扱えることを確認する
 describe("SyncStatusSchema", () => {
   it("should accept idle status", () => {
     const valid = { status: "idle" as const };

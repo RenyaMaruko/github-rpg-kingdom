@@ -2,8 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchActivitySummary } from "../api/activities.api";
 
 /**
- * Hook to fetch the user's activity summary.
- * Only enabled when sync is completed.
+ * ユーザーの活動サマリーを取得するフック。
+ * 同期（sync）が完了したときだけ有効になる。
  */
 export function useActivitySummary(enabled: boolean) {
   return useQuery({

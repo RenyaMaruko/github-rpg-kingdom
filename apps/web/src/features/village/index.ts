@@ -1,9 +1,9 @@
 /**
- * Village feature - public API (barrel export).
+ * village フィーチャーの公開API（バレルエクスポート）。
  *
- * Other features should import from this file only,
- * never reaching into internal paths like hooks/ or components/ directly.
- * This enforces feature isolation per Architecture.md.
+ * 他のフィーチャーはこのファイルからのみ import すること。
+ * hooks/ や components/ などの内部パスを直接参照してはならない。
+ * これにより Architecture.md が定めるフィーチャー間の独立性を保つ。
  */
 export { VillageCard } from "./components/VillageCard";
 export { useVillage } from "./hooks/useVillage";

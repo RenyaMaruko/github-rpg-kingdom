@@ -6,7 +6,8 @@ import {
 import type { UserContributionsData } from "./github.types";
 
 /**
- * Helper to create mock UserContributionsData
+ * テスト用に UserContributionsData のモックを生成するヘルパー。
+ * 各リポジトリの内訳やカレンダー日次データを overrides で差し込めるようにしている。
  */
 function createMockContributionsData(
   overrides?: Partial<{
@@ -43,6 +44,7 @@ function createMockContributionsData(
     calendarDays = [],
   } = overrides || {};
 
+  // 簡易な入力をクエリ応答相当のリポジトリエントリ構造に変換する
   const toRepoEntry = (
     r: { nameWithOwner: string; ownerLogin: string; totalCount: number }
   ) => ({
@@ -250,7 +252,7 @@ describe("parseContributionActivities", () => {
     const dailyActivities = result.filter(
       (a) => a.repositoryName === "_daily_total"
     );
-    expect(dailyActivities).toHaveLength(2); // Only days with count > 0
+    expect(dailyActivities).toHaveLength(2); // 件数が0より大きい日だけが対象
     expect(dailyActivities[0]).toEqual({
       activityDate: "2024-01-01",
       repositoryName: "_daily_total",

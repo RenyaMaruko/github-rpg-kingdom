@@ -7,10 +7,10 @@ interface VillageCardProps {
 }
 
 /**
- * Village card component displaying village name, level, population,
- * and all building levels.
+ * 村の名前・レベル・人口、および各建物のレベルを表示する村カードコンポーネント。
  */
 export function VillageCard({ village }: VillageCardProps) {
+  // 表示する建物を種別とレベルの配列にまとめる
   const buildings: Array<{ type: BuildingType; level: number }> = [
     { type: "smithy", level: village.smithyLevel },
     { type: "house", level: village.houseLevel },
@@ -31,7 +31,7 @@ export function VillageCard({ village }: VillageCardProps) {
           "0 1px 2px rgba(28,40,52,.05), 0 6px 20px rgba(28,40,52,.05)",
       }}
     >
-      {/* Header */}
+      {/* ヘッダー（村名とレベル） */}
       <div
         style={{
           display: "flex",
@@ -92,7 +92,7 @@ export function VillageCard({ village }: VillageCardProps) {
         </div>
       </div>
 
-      {/* Population */}
+      {/* 人口 */}
       <div
         data-testid="village-population"
         style={{
@@ -145,7 +145,7 @@ export function VillageCard({ village }: VillageCardProps) {
         </span>
       </div>
 
-      {/* Buildings */}
+      {/* 建物一覧 */}
       <div
         style={{
           display: "flex",
@@ -165,6 +165,9 @@ export function VillageCard({ village }: VillageCardProps) {
   );
 }
 
+/**
+ * 建物1種類分の行。アイコン・表示名・レベルを横並びで表示する。
+ */
 function BuildingRow({ type, level }: { type: BuildingType; level: number }) {
   const displayName = BUILDING_DISPLAY_NAMES[type];
   const color = BUILDING_COLORS[type];
@@ -198,16 +201,20 @@ function BuildingRow({ type, level }: { type: BuildingType; level: number }) {
   );
 }
 
+// 建物種別ごとのアクセントカラー。活動種別のカラーと対応づけている
 const BUILDING_COLORS: Record<BuildingType, string> = {
-  smithy: "#e2883a",  // PR color (warm orange for forge)
-  house: "#4a8fd6",   // Commit color (blue for home)
-  castle: "#c9a23f",  // Issue color (gold for castle)
-  farm: "#3a9d52",    // Green for farm
-  library: "#7d8a97", // Review color (gray-blue for library)
+  smithy: "#e2883a",  // PRのカラー（鍛冶屋に合う暖かいオレンジ）
+  house: "#4a8fd6",   // コミットのカラー（家に合う青）
+  castle: "#c9a23f",  // Issueのカラー（城に合う金）
+  farm: "#3a9d52",    // 農場用のグリーン
+  library: "#7d8a97", // レビューのカラー（図書館に合うグレーブルー）
 };
 
+/**
+ * 建物種別ごとに対応するシンプルなSVGアイコンを返す。
+ */
 function BuildingIcon({ type, color }: { type: BuildingType; color: string }) {
-  // Simple SVG icons for each building type
+  // 建物種別ごとに分岐してアイコンを描画する
   switch (type) {
     case "smithy":
       return (

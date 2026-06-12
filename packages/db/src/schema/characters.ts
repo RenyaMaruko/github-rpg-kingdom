@@ -1,6 +1,8 @@
 import { pgTable, uuid, varchar, integer, timestamp } from "drizzle-orm/pg-core";
 import { users } from "./users";
 
+// キャラクターテーブル。ユーザーの GitHub 活動から算出した
+// レベル・職業・累計EXP・各ステータスを保持する（ユーザー1人につき1キャラ）
 export const characters = pgTable("characters", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: uuid("user_id")

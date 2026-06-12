@@ -1,12 +1,12 @@
 /**
- * In-memory store for OAuth state parameters.
- * Used for CSRF protection during the OAuth flow.
+ * OAuth の state パラメータをインメモリで管理するストア。
+ * OAuth フロー中の CSRF 対策に使う。
  *
- * Each state token has a TTL (time-to-live) after which it expires.
- * In production, this should be replaced with Redis or a database-backed store.
+ * 各 state トークンには TTL（有効期限）があり、超過すると失効する。
+ * 本番環境では Redis や DB ベースのストアに置き換えるべき。
  */
 
-const STATE_TTL_MS = 10 * 60 * 1000; // 10 minutes
+const STATE_TTL_MS = 10 * 60 * 1000; // 10分
 
 interface StateEntry {
   createdAt: number;
@@ -15,18 +15,18 @@ interface StateEntry {
 const stateStore = new Map<string, StateEntry>();
 
 /**
- * Saves an OAuth state token for later verification.
+ * 後で検証するために OAuth の state トークンを保存する。
  */
 export function saveOAuthState(state: string): void {
-  // Clean up expired entries on each save to prevent memory leaks
+  // 保存のたびに期限切れエントリを掃除してメモリリークを防ぐ
   cleanupExpiredStates();
   stateStore.set(state, { createdAt: Date.now() });
 }
 
 /**
- * Verifies and consumes an OAuth state token.
- * Returns true if the state is valid and not expired.
- * The state is removed after verification (single-use).
+ * OAuth の state トークンを検証し、同時に消費（削除）する。
+ * 有効かつ未失効なら true を返す。
+ * 検証後はトークンを削除し、使い捨て（single-use）とする。
  */
 export function verifyAndConsumeOAuthState(state: string): boolean {
   const entry = stateStore.get(state);
@@ -34,10 +34,10 @@ export function verifyAndConsumeOAuthState(state: string): boolean {
     return false;
   }
 
-  // Remove the state (single-use token)
+  // 使い捨てトークンなので検証前にまず削除する
   stateStore.delete(state);
 
-  // Check if expired
+  // 失効していないかチェック
   const elapsed = Date.now() - entry.createdAt;
   if (elapsed > STATE_TTL_MS) {
     return false;
@@ -47,10 +47,11 @@ export function verifyAndConsumeOAuthState(state: string): boolean {
 }
 
 /**
- * Removes expired state entries from the store.
+ * ストアから期限切れの state エントリを削除する。
  */
 function cleanupExpiredStates(): void {
   const now = Date.now();
+  // 全エントリを走査し、TTL を超えたものを削除
   for (const [key, entry] of stateStore.entries()) {
     if (now - entry.createdAt > STATE_TTL_MS) {
       stateStore.delete(key);

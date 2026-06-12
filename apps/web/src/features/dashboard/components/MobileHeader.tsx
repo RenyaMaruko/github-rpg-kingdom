@@ -1,13 +1,14 @@
 /**
- * Mobile header bar shown at <=1024px.
- * Hamburger button (opens the drawer) + compact brand logo.
- * Colors follow Sidebar tokens (/docs/design-tokens.md: Sidebar Colors).
+ * 1024px 以下で表示するモバイル用ヘッダーバー。
+ * ハンバーガーボタン（ドロワーを開く）とコンパクトなブランドロゴで構成する。
+ * 色は Sidebar のトークン（/docs/design-tokens.md: Sidebar Colors）に従う。
  */
 
 interface MobileHeaderProps {
   onMenuClick: () => void;
 }
 
+// モバイルヘッダー本体。メニュー開閉のコールバックを受け取る
 export function MobileHeader({ onMenuClick }: MobileHeaderProps) {
   return (
     <header className="mobile-header">
@@ -32,7 +33,7 @@ export function MobileHeader({ onMenuClick }: MobileHeaderProps) {
         </svg>
       </button>
 
-      {/* Compact brand: same logo motif as the sidebar */}
+      {/* コンパクトなブランド表示: サイドバーと同じロゴモチーフ */}
       <span className="mobile-header-logo" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="#e9d9a6" width="18" height="18">
           <path d="M5 21V9l7-5 7 5v12h-5v-6h-4v6H5z" />

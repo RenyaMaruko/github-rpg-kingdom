@@ -9,9 +9,14 @@ import { generateOrUpdateCharacter } from "./features/characters/characters.serv
 import { villagesRoute } from "./features/villages/villages.route";
 import { generateOrUpdateVillage } from "./features/villages/villages.service";
 
+/**
+ * Hono アプリケーションを組み立てて返すコンポジションルート。
+ * 全 feature のルートをここでまとめてマウントし、feature 間の依存もここで配線する。
+ */
 export function createApp() {
   const app = new Hono();
 
+  // 全リクエストにロガーと CORS を適用
   app.use("*", logger());
   app.use(
     "*",
@@ -21,17 +26,19 @@ export function createApp() {
     })
   );
 
+  // ヘルスチェック兼ルートエンドポイント
   app.get("/", (c) => c.json({ message: "GitHub RPG Kingdom API" }));
 
-  // Wire cross-feature dependencies at the composition root.
-  // The activities route receives a callback for post-sync processing,
-  // avoiding direct feature-to-feature imports within the activities feature.
-  // Both character and village are generated/updated after sync completes.
+  // feature 間の依存はこのコンポジションルートで配線する。
+  // activities ルートには同期完了後の処理をコールバックとして渡し、
+  // activities feature から他 feature を直接 import しないようにする。
+  // 同期完了後にキャラクターと村の両方を生成・更新する。
   const activitiesRoute = createActivitiesRoute(async (userId, username, summary) => {
     await generateOrUpdateCharacter(userId, summary);
     await generateOrUpdateVillage(userId, username, summary);
   });
 
+  // 各 feature のルートをパスごとにマウント
   const routes = app
     .route("/auth", authRoute)
     .route("/users", usersRoute)

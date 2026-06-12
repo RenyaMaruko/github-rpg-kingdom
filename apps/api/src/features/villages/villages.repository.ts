@@ -1,7 +1,7 @@
 /**
- * Village Repository Layer
+ * 村 Repository 層
  *
- * DB access only. Uses raw SQL via Drizzle ORM's db.execute(sql`...`).
+ * DB アクセスのみを担当する。Drizzle ORM の db.execute(sql`...`) で生 SQL を書く。
  */
 
 import { db, sql } from "@github-rpg/db";
@@ -22,7 +22,7 @@ interface VillageRow {
 }
 
 /**
- * Find village by user ID.
+ * ユーザーIDから村を1件取得する。該当が無ければ null を返す。
  */
 export async function findVillageByUserId(
   userId: string
@@ -41,9 +41,8 @@ export async function findVillageByUserId(
 }
 
 /**
- * Upsert a village record.
- * If a village already exists for the user, update it.
- * If not, create a new one.
+ * 村レコードを upsert する。
+ * そのユーザーの村が既にあれば更新し、無ければ新規作成する。
  */
 export async function upsertVillage(params: {
   userId: string;

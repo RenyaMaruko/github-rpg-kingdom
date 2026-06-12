@@ -1,7 +1,7 @@
 /**
- * Character Repository Layer
+ * キャラクター Repository 層
  *
- * DB access only. Uses raw SQL via Drizzle ORM's db.execute(sql`...`).
+ * DB アクセスのみを担当する。Drizzle ORM の db.execute(sql`...`) で生 SQL を書く。
  */
 
 import { db, sql } from "@github-rpg/db";
@@ -21,7 +21,7 @@ interface CharacterRow {
 }
 
 /**
- * Find character by user ID.
+ * ユーザーIDからキャラクターを1件取得する。該当が無ければ null を返す。
  */
 export async function findCharacterByUserId(
   userId: string
@@ -38,9 +38,8 @@ export async function findCharacterByUserId(
 }
 
 /**
- * Upsert a character record.
- * If a character already exists for the user, update it.
- * If not, create a new one.
+ * キャラクターレコードを upsert する。
+ * そのユーザーのキャラクターが既にあれば更新し、無ければ新規作成する。
  */
 export async function upsertCharacter(params: {
   userId: string;
@@ -72,8 +71,8 @@ export async function upsertCharacter(params: {
 }
 
 /**
- * Get OSS contribution count for a user.
- * OSS contributions = activities on repositories not owned by the user.
+ * ユーザーの OSS コントリビューション件数を取得する。
+ * OSS コントリビューション = 本人が所有していないリポジトリでの活動。
  */
 export async function getOssContributionCount(
   userId: string

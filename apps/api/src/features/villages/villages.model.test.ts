@@ -29,37 +29,37 @@ describe("calculateBuildingLevel", () => {
     const level1000 = calculateBuildingLevel(1000);
     const level10000 = calculateBuildingLevel(10000);
 
-    // Each 10x increase in count should produce a roughly constant increment
+    // count が10倍になるたびにレベルの増分はほぼ一定になるはず
     const diff1 = level100 - level10;
     const diff2 = level1000 - level100;
     const diff3 = level10000 - level1000;
 
-    // Logarithmic growth means constant additive increments for multiplicative input increases
-    // The differences should be similar (all approximately 2-3 for our scale factor)
+    // 対数的な伸びでは、入力が掛け算で増えるとレベルは足し算で増える
+    // 各差分は近い値になるはず（このスケール係数ではおよそ2-3）
     expect(diff1).toBeGreaterThanOrEqual(1);
     expect(diff2).toBeGreaterThanOrEqual(1);
     expect(diff3).toBeGreaterThanOrEqual(1);
 
-    // Verify diminishing returns: the ratio of level to count decreases
-    // Level doesn't go up linearly
-    expect(level10000).toBeLessThan(level10 * 100); // Not linear
+    // 逓減を確認: レベル/count の比率は下がっていく
+    // レベルは線形には増えない
+    expect(level10000).toBeLessThan(level10 * 100); // 線形ではない
   });
 
   it("produces reasonable levels for typical activity counts", () => {
-    // Minimum level is 1
+    // 最低レベルは1
     expect(calculateBuildingLevel(0)).toBe(1);
 
-    // Small activity gives a meaningful but low level
+    // 少しの活動でも意味のある（ただし低めの）レベルになる
     const levelSmall = calculateBuildingLevel(5);
     expect(levelSmall).toBeGreaterThanOrEqual(2);
     expect(levelSmall).toBeLessThanOrEqual(5);
 
-    // Medium activity
+    // 中程度の活動
     const levelMedium = calculateBuildingLevel(100);
     expect(levelMedium).toBeGreaterThanOrEqual(4);
     expect(levelMedium).toBeLessThanOrEqual(10);
 
-    // High activity (1000+) should not be astronomically high
+    // 多めの活動（1000以上）でも極端に高くならない
     const levelHigh = calculateBuildingLevel(5000);
     expect(levelHigh).toBeGreaterThanOrEqual(8);
     expect(levelHigh).toBeLessThanOrEqual(15);
@@ -91,15 +91,15 @@ describe("calculateBuildingLevels", () => {
 
     const levels = calculateBuildingLevels(summary);
 
-    // Smithy = commits
+    // 鍛冶屋 = コミット数
     expect(levels.smithy).toBe(calculateBuildingLevel(100));
-    // House = PR created
+    // 家 = PR 作成数
     expect(levels.house).toBe(calculateBuildingLevel(50));
-    // Castle = PR merged
+    // 城 = PR マージ数
     expect(levels.castle).toBe(calculateBuildingLevel(30));
-    // Farm = issues
+    // 農場 = Issue 数
     expect(levels.farm).toBe(calculateBuildingLevel(20));
-    // Library = reviews
+    // 図書館 = レビュー数
     expect(levels.library).toBe(calculateBuildingLevel(40));
   });
 
@@ -132,11 +132,11 @@ describe("calculateBuildingLevels", () => {
 
     const levels = calculateBuildingLevels(summary);
 
-    // Smithy should be higher than house (1000 commits > 10 PRs)
+    // 鍛冶屋は家より高いはず（コミット1000 > PR10）
     expect(levels.smithy).toBeGreaterThan(levels.house);
-    // Library should be higher than farm (500 reviews > 5 issues)
+    // 図書館は農場より高いはず（レビュー500 > Issue5）
     expect(levels.library).toBeGreaterThan(levels.farm);
-    // Castle should be lowest (0 merged PRs)
+    // 城は最低のはず（マージ済みPRが0）
     expect(levels.castle).toBe(1);
   });
 });
@@ -155,7 +155,7 @@ describe("calculateVillageLevel", () => {
       library: 1,
     };
 
-    // floor(5 / 5) + 1 = 2
+    // 全建物Lv1: floor(5 / 5) + 1 = 2
     expect(calculateVillageLevel(levels)).toBe(2);
   });
 
@@ -229,17 +229,16 @@ describe("calculatePopulation", () => {
   });
 
   it("calculates correct population for known values", () => {
-    // 0 PRs: 5 + 0 * 2 = 5
+    // PR 0件: 5 + 0 * 2 = 5
     expect(calculatePopulation(0)).toBe(5);
-    // 10 PRs: 5 + 10 * 2 = 25
+    // PR 10件: 5 + 10 * 2 = 25
     expect(calculatePopulation(10)).toBe(25);
-    // 100 PRs: 5 + 100 * 2 = 205
+    // PR 100件: 5 + 100 * 2 = 205
     expect(calculatePopulation(100)).toBe(205);
   });
 
   it("has more population when more PRs are created", () => {
-    // This validates the spec: "PR created count = house building,
-    // so more PRs = more population"
+    // 仕様「PR 作成数 = 家の建物。PR が多いほど人口が増える」を検証する
     expect(calculatePopulation(100)).toBeGreaterThan(calculatePopulation(10));
     expect(calculatePopulation(10)).toBeGreaterThan(calculatePopulation(0));
   });
@@ -311,11 +310,11 @@ describe("generateVillageData", () => {
       totalReviews: 40,
     };
 
-    // Should not throw, should not access DB, should not modify input
+    // 例外を投げず、DB にアクセスせず、入力も書き換えないはず
     const originalSummary = { ...summary };
     generateVillageData("testuser", summary);
 
-    // Verify input was not mutated
+    // 入力が変更されていないことを確認する
     expect(summary).toEqual(originalSummary);
   });
 
