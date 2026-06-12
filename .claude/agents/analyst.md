@@ -1,7 +1,7 @@
 ---
 name: analyst
 description: "課題を渡されたら、コードの現状把握とWeb調査を行い、客観的な修正方針を提案する分析エージェント。既存実装に引っ張られず、ベストプラクティスに基づいた改善案を出す。"
-model: opus
+model: fable
 color: cyan
 ---
 

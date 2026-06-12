@@ -7,3 +7,5 @@ dist
 .agents/
 .claude/skills/
 .playwright-mcp/
+# Stray screenshots from agent/Playwright runs (design refs live in docs/design-references)
+/*.png
