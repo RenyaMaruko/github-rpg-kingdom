@@ -278,7 +278,7 @@ export async function getUserStreak(userId: string) {
  * ユーザーの最近の活動イベントを取得し、レスポンス用の形に整形して返す。
  * occurred_at の降順で上位 limit 件を返す。
  */
-export async function getUserRecentActivities(userId: string, limit = 15) {
+export async function getUserRecentActivities(userId: string, limit = 30) {
   const rows = await getRecentActivities(userId, limit);
 
   // フロントの RecentActivity 型に合わせ、スネークケースのまま整形して返す。
