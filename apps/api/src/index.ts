@@ -1,5 +1,7 @@
 // API サーバーのエントリーポイント。
-// Hono アプリを起動し、定期的なバックグラウンド同期も開始する。
+// Hono アプリを起動する。
+// 同期はユーザーの初回ログインと「更新」ボタンによる手動同期のみで行い、
+// 定期的な自動同期は持たない（サイトを開いていない間の自動更新は Phase2 の Webhook で導入する）。
 import { serve } from "@hono/node-server";
 import dotenv from "dotenv";
 
@@ -7,9 +9,6 @@ import dotenv from "dotenv";
 dotenv.config({ path: "../../.env" });
 
 import { createApp } from "./app";
-import { startBackgroundSync } from "./jobs/github-sync.job";
-import { generateOrUpdateCharacter } from "./features/characters/characters.service";
-import { generateOrUpdateVillage } from "./features/villages/villages.service";
 
 export type { AppType } from "./app";
 
@@ -22,11 +21,4 @@ console.log(`Server is running on http://localhost:${port}`);
 serve({
   fetch: app.fetch,
   port,
-});
-
-// activities ルートと同じ同期完了コールバックを渡してバックグラウンド同期を開始する。
-// これによりバックグラウンド同期の完了時にもキャラクターと村が更新される。
-startBackgroundSync(async (userId, username, summary) => {
-  await generateOrUpdateCharacter(userId, summary);
-  await generateOrUpdateVillage(userId, username, summary);
 });

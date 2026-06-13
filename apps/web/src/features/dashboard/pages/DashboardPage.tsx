@@ -4,7 +4,7 @@ import { removeToken } from "../../../lib/auth";
 import { useNavigate } from "@tanstack/react-router";
 import { useSync } from "../hooks/useSync";
 import { useActivitySummary } from "../hooks/useActivitySummary";
-import { useBackgroundSync } from "../hooks/useBackgroundSync";
+import { useRefresh } from "../hooks/useRefresh";
 import { useContributions } from "../hooks/useContributions";
 import { useCharacter, CharacterCard } from "../../character";
 import { useVillage } from "../../village";
@@ -42,8 +42,8 @@ export function DashboardPage() {
   const { data: contributions } = useContributions(isCompleted);
   const { data: recentData } = useRecentActivities(isCompleted);
 
-  // バックグラウンド同期 — ダッシュボードのデータが揃っている時だけ有効化する
-  const { refresh } = useBackgroundSync(isCompleted);
+  // 更新ボタン用のリフレッシュ（自動同期はせず手動のみ）
+  const { refresh } = useRefresh();
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   // モバイルドロワー（1024px以下）の開閉状態 — UI状態のみ
