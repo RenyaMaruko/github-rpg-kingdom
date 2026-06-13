@@ -71,6 +71,14 @@ body {
   min-width: 0;
 }
 
+/* ---- Bottom grid: 最近の活動(1fr) + クイックアクション(270px) ---- */
+.bot-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  gap: 18px; /* Grid Gaps: ダッシュボードグリッド */
+  align-items: stretch;
+}
+
 /* ---- Activity summary grid ---- */
 .summary-grid {
   display: grid;
@@ -276,6 +284,9 @@ body {
 @media (max-width: 1239px) {
   .summary-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bot-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

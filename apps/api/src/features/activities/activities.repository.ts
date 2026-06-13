@@ -251,6 +251,86 @@ export async function getStreakDays(userId: string): Promise<number> {
 }
 
 /**
+ * user_events に保存する1イベント分のパラメータ。
+ * GitHub Events API から取得・整形した「最近の活動」を表す。
+ */
+interface UpsertUserEventParams {
+  userId: string;
+  githubEventId: string;
+  actionType: string;
+  repositoryName: string;
+  title: string;
+  exp: number;
+  occurredAt: string;
+}
+
+/**
+ * 最近の活動イベント（user_events）を複数件まとめて UPSERT する。
+ * github_event_id を一意キーとして冪等に upsert するため、
+ * 同じイベントを2回同期しても重複しない。
+ * 原子性とパフォーマンスのためトランザクション内で実行する。
+ */
+export async function batchUpsertUserEvents(
+  events: UpsertUserEventParams[]
+): Promise<void> {
+  // 空配列なら何もしない
+  if (events.length === 0) {
+    return;
+  }
+
+  // 原子性のため Drizzle のトランザクション内で1件ずつ upsert する
+  await db.transaction(async (tx) => {
+    for (const event of events) {
+      await tx.execute(sql`
+        INSERT INTO user_events (user_id, github_event_id, action_type, repository_name, title, exp, occurred_at)
+        VALUES (${event.userId}, ${event.githubEventId}, ${event.actionType}, ${event.repositoryName}, ${event.title}, ${event.exp}, ${event.occurredAt})
+        ON CONFLICT (github_event_id) DO UPDATE SET
+          action_type = EXCLUDED.action_type,
+          repository_name = EXCLUDED.repository_name,
+          title = EXCLUDED.title,
+          exp = EXCLUDED.exp,
+          occurred_at = EXCLUDED.occurred_at
+      `);
+    }
+  });
+}
+
+/**
+ * ユーザーの最近の活動イベントを occurred_at の降順で上位 limit 件取得する。
+ * ダッシュボードの「最近の活動」表示に使う。
+ */
+export async function getRecentActivities(
+  userId: string,
+  limit = 15
+): Promise<
+  Array<{
+    github_event_id: string;
+    action_type: string;
+    repository_name: string;
+    title: string;
+    exp: number;
+    occurred_at: Date;
+  }>
+> {
+  const result = await db.execute(sql`
+    SELECT github_event_id, action_type, repository_name, title, exp, occurred_at
+    FROM user_events
+    WHERE user_id = ${userId}
+    ORDER BY occurred_at DESC
+    LIMIT ${limit}
+  `);
+
+  return result as unknown as Array<{
+    github_event_id: string;
+    action_type: string;
+    repository_name: string;
+    title: string;
+    exp: number;
+    occurred_at: Date;
+  }>;
+}
+
+/**
  * ユーザーの活動をリポジトリ単位で集計して取得する（OSS判定に利用）。
  * リポジトリごとに合計件数と、含まれる action_type の一覧を返す。
  */

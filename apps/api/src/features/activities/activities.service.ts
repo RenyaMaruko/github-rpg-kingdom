@@ -1,6 +1,12 @@
 import { fetchAllGitHubData } from "../../infrastructure/github/github.fetcher";
 import {
+  fetchUserEvents,
+  parseUserEvents,
+} from "../../infrastructure/github/github.events";
+import {
   batchUpsertActivities,
+  batchUpsertUserEvents,
+  getRecentActivities,
   hasUserActivities,
   getActivitySummary,
   getActivitiesByRepository,
@@ -141,10 +147,19 @@ async function performSync(
     throw new Error("No access token found for user");
   }
 
-  // GitHub の全データを取得
-  const githubData = await fetchAllGitHubData(accessToken, username);
+  // GraphQL の集計データと Events API の最近のイベントを並列に取得する。
+  // Events API は失敗しても同期全体を止めないよう、空配列にフォールバックする。
+  const [githubData, recentEvents] = await Promise.all([
+    fetchAllGitHubData(accessToken, username),
+    fetchUserEvents(accessToken, username)
+      .then((events) => parseUserEvents(events))
+      .catch((err) => {
+        console.error("Events API fetch/parse failed (fallback to empty):", err);
+        return [];
+      }),
+  ]);
 
-  // DB 保存用の形に変換
+  // 集計済み活動を DB 保存用の形に変換
   const activitiesForDB = githubData.activities.map((a) => ({
     userId,
     activityDate: a.activityDate,
@@ -155,6 +170,19 @@ async function performSync(
   }));
 
   await batchUpsertActivities(activitiesForDB);
+
+  // 最近の活動イベントを user_events に保存（github_event_id で冪等）
+  const eventsForDB = recentEvents.map((e) => ({
+    userId,
+    githubEventId: e.githubEventId,
+    actionType: e.actionType,
+    repositoryName: e.repositoryName,
+    title: e.title,
+    exp: e.exp,
+    occurredAt: e.occurredAt,
+  }));
+
+  await batchUpsertUserEvents(eventsForDB);
 
   // 整合性を保つため、サマリーは DB から取り直す
   const summary = await getActivitySummary(userId);
@@ -244,4 +272,25 @@ export async function getUserContributionCalendar(userId: string) {
  */
 export async function getUserStreak(userId: string) {
   return getStreakDays(userId);
+}
+
+/**
+ * ユーザーの最近の活動イベントを取得し、レスポンス用の形に整形して返す。
+ * occurred_at の降順で上位 limit 件を返す。
+ */
+export async function getUserRecentActivities(userId: string, limit = 15) {
+  const rows = await getRecentActivities(userId, limit);
+
+  // フロントの RecentActivity 型に合わせ、スネークケースのまま整形して返す。
+  // occurred_at は Date か文字列で来るので ISO 文字列に統一する。
+  return rows.map((row) => ({
+    action_type: row.action_type,
+    repository_name: row.repository_name,
+    title: row.title,
+    exp: Number(row.exp),
+    occurred_at:
+      row.occurred_at instanceof Date
+        ? row.occurred_at.toISOString()
+        : String(row.occurred_at),
+  }));
 }

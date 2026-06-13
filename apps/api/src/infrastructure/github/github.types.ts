@@ -130,3 +130,53 @@ export interface FetchedGitHubData {
   totalIssues: number;
   activities: ParsedActivity[];
 }
+
+/**
+ * GitHub Events API（/users/{username}/events）の1イベントを表す型。
+ *
+ * payload はイベント種別ごとに中身が異なるため、必要なフィールドのみを optional で持つ。
+ * 重要: PushEvent の commits 配列・size は private リポジトリでは空になる（GitHub 仕様）。
+ * そのため commits 詳細には依存せず、ref（ブランチ）とリポジトリ・日時だけを使う。
+ */
+export interface GitHubEvent {
+  id: string;
+  type: string;
+  created_at: string;
+  repo: {
+    name: string; // "owner/repo" 形式
+  };
+  payload: {
+    // PushEvent / CreateEvent 用
+    ref?: string;
+    ref_type?: string; // CreateEvent: "branch" / "tag" / "repository"
+    // PullRequestEvent / IssuesEvent / PullRequestReviewEvent 用
+    action?: string; // "opened" / "closed" など
+    pull_request?: {
+      title: string;
+      merged?: boolean;
+    };
+    issue?: {
+      title: string;
+    };
+  };
+}
+
+/**
+ * Events API から取得・整形した「最近の活動」1件分。
+ * DB の user_events テーブルに保存し、ダッシュボードに表示する。
+ */
+export interface ParsedEvent {
+  githubEventId: string;
+  actionType:
+    | "push"
+    | "pr_created"
+    | "pr_merged"
+    | "issue_opened"
+    | "issue_closed"
+    | "review"
+    | "create";
+  repositoryName: string;
+  title: string;
+  exp: number;
+  occurredAt: string; // ISO 8601 文字列
+}

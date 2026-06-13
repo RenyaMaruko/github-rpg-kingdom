@@ -14,6 +14,8 @@ import { MobileHeader } from "../components/MobileHeader";
 import { ActivitySummary } from "../components/ActivitySummary";
 import { ContributionGraph } from "../components/ContributionGraph";
 import { QuickActions } from "../components/QuickActions";
+import { RecentActivities } from "../components/RecentActivities";
+import { useRecentActivities } from "../hooks/useRecentActivities";
 
 /**
  * ログイン後のメイン画面となるダッシュボードページ。
@@ -38,6 +40,7 @@ export function DashboardPage() {
   const { data: character, isLoading: isCharLoading, error: charError } = useCharacter(isCompleted);
   const { data: village, isLoading: isVillLoading } = useVillage(isCompleted);
   const { data: contributions } = useContributions(isCompleted);
+  const { data: recentData } = useRecentActivities(isCompleted);
 
   // バックグラウンド同期 — ダッシュボードのデータが揃っている時だけ有効化する
   const { refresh } = useBackgroundSync(isCompleted);
@@ -505,8 +508,13 @@ export function DashboardPage() {
                       />
                     )}
 
-                    {/* クイックアクション */}
-                    <QuickActions />
+                    {/* 下段グリッド: 最近の活動(1fr) + クイックアクション(270px) */}
+                    <div className="bot-grid">
+                      <RecentActivities
+                        activities={recentData?.activities ?? []}
+                      />
+                      <QuickActions />
+                    </div>
                   </div>
                 </div>
               </>

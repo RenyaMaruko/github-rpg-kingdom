@@ -103,3 +103,30 @@ export async function fetchContributions(): Promise<{
     streak: number;
   };
 }
+
+/**
+ * 最近の活動1件分。GitHub Events API 由来のイベントを表す。
+ * action_type はイベント種別（push / pr_created / pr_merged / issue_opened /
+ * issue_closed / review / create）、title は表示用の説明文、
+ * exp は獲得EXP（CreateEvent などは 0）、occurred_at はイベント発生日時（ISO 文字列）。
+ */
+export interface RecentActivity {
+  action_type: string;
+  repository_name: string;
+  title: string;
+  exp: number;
+  occurred_at: string;
+}
+
+/**
+ * ユーザーの最近の活動一覧を取得する。
+ */
+export async function fetchRecentActivities(): Promise<{
+  activities: RecentActivity[];
+}> {
+  const res = await client.activities.recent.$get();
+  if (!res.ok) {
+    throw new Error(`API error: ${res.status}`);
+  }
+  return (await res.json()) as { activities: RecentActivity[] };
+}

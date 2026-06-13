@@ -1,7 +1,15 @@
 import { db, sql } from "@github-rpg/db";
 import { decrypt } from "../infrastructure/auth/encryption";
 import { fetchAllGitHubData } from "../infrastructure/github/github.fetcher";
-import { batchUpsertActivities, getActivitySummary } from "../features/activities/activities.repository";
+import {
+  fetchUserEvents,
+  parseUserEvents,
+} from "../infrastructure/github/github.events";
+import {
+  batchUpsertActivities,
+  batchUpsertUserEvents,
+  getActivitySummary,
+} from "../features/activities/activities.repository";
 import type { ActivitySummary } from "@github-rpg/shared";
 
 /**
@@ -84,8 +92,20 @@ async function syncUser(
 
     console.log(`[BGSync] Syncing data for user ${username}...`);
 
-    // GitHub の活動データを一括取得
-    const githubData = await fetchAllGitHubData(accessToken, username);
+    // GraphQL の集計データと Events API の最近のイベントを並列に取得する。
+    // Events API は失敗しても同期全体を止めないよう、空配列にフォールバックする。
+    const [githubData, recentEvents] = await Promise.all([
+      fetchAllGitHubData(accessToken, username),
+      fetchUserEvents(accessToken, username)
+        .then((events) => parseUserEvents(events))
+        .catch((err) => {
+          console.error(
+            `[BGSync] Events API failed for ${username} (fallback to empty):`,
+            err instanceof Error ? err.message : err
+          );
+          return [];
+        }),
+    ]);
 
     // DB の形式に整形して活動データを保存
     const activitiesForDB = githubData.activities.map((a) => ({
@@ -98,6 +118,19 @@ async function syncUser(
     }));
 
     await batchUpsertActivities(activitiesForDB);
+
+    // 最近の活動イベントを user_events に保存（github_event_id で冪等）
+    const eventsForDB = recentEvents.map((e) => ({
+      userId,
+      githubEventId: e.githubEventId,
+      actionType: e.actionType,
+      repositoryName: e.repositoryName,
+      title: e.title,
+      exp: e.exp,
+      occurredAt: e.occurredAt,
+    }));
+
+    await batchUpsertUserEvents(eventsForDB);
 
     // ユーザーの updated_at を現在時刻に更新（次回同期の判定に使う）
     await db.execute(sql`
