@@ -93,8 +93,8 @@ describe("calculateBuildingLevels", () => {
 
     // 鍛冶屋 = コミット数
     expect(levels.smithy).toBe(calculateBuildingLevel(100));
-    // 家 = PR 作成数
-    expect(levels.house).toBe(calculateBuildingLevel(50));
+    // 研究所 = PR 作成数
+    expect(levels.research).toBe(calculateBuildingLevel(50));
     // 城 = PR マージ数
     expect(levels.castle).toBe(calculateBuildingLevel(30));
     // 農場 = Issue 数
@@ -115,7 +115,7 @@ describe("calculateBuildingLevels", () => {
     const levels = calculateBuildingLevels(summary);
 
     expect(levels.smithy).toBe(1);
-    expect(levels.house).toBe(1);
+    expect(levels.research).toBe(1);
     expect(levels.castle).toBe(1);
     expect(levels.farm).toBe(1);
     expect(levels.library).toBe(1);
@@ -132,8 +132,8 @@ describe("calculateBuildingLevels", () => {
 
     const levels = calculateBuildingLevels(summary);
 
-    // 鍛冶屋は家より高いはず（コミット1000 > PR10）
-    expect(levels.smithy).toBeGreaterThan(levels.house);
+    // 鍛冶屋は研究所より高いはず（コミット1000 > PR10）
+    expect(levels.smithy).toBeGreaterThan(levels.research);
     // 図書館は農場より高いはず（レビュー500 > Issue5）
     expect(levels.library).toBeGreaterThan(levels.farm);
     // 城は最低のはず（マージ済みPRが0）
@@ -149,7 +149,7 @@ describe("calculateVillageLevel", () => {
   it("returns minimum village level for all level-1 buildings", () => {
     const levels: BuildingLevels = {
       smithy: 1,
-      house: 1,
+      research: 1,
       castle: 1,
       farm: 1,
       library: 1,
@@ -162,7 +162,7 @@ describe("calculateVillageLevel", () => {
   it("scales with the average building level", () => {
     const levels: BuildingLevels = {
       smithy: 5,
-      house: 5,
+      research: 5,
       castle: 5,
       farm: 5,
       library: 5,
@@ -175,7 +175,7 @@ describe("calculateVillageLevel", () => {
   it("handles uneven building levels", () => {
     const levels: BuildingLevels = {
       smithy: 10,
-      house: 2,
+      research: 2,
       castle: 1,
       farm: 3,
       library: 4,
@@ -188,7 +188,7 @@ describe("calculateVillageLevel", () => {
   it("increases as buildings level up", () => {
     const lowLevels: BuildingLevels = {
       smithy: 1,
-      house: 1,
+      research: 1,
       castle: 1,
       farm: 1,
       library: 1,
@@ -196,7 +196,7 @@ describe("calculateVillageLevel", () => {
 
     const highLevels: BuildingLevels = {
       smithy: 10,
-      house: 10,
+      research: 10,
       castle: 10,
       farm: 10,
       library: 10,
@@ -278,7 +278,7 @@ describe("generateVillageData", () => {
     expect(data.level).toBeGreaterThanOrEqual(1);
     expect(data.population).toBe(5);
     expect(data.smithyLevel).toBeGreaterThanOrEqual(1);
-    expect(data.houseLevel).toBeGreaterThanOrEqual(1);
+    expect(data.researchLevel).toBeGreaterThanOrEqual(1);
     expect(data.castleLevel).toBeGreaterThanOrEqual(1);
     expect(data.farmLevel).toBeGreaterThanOrEqual(1);
     expect(data.libraryLevel).toBeGreaterThanOrEqual(1);
@@ -343,7 +343,7 @@ describe("generateVillageData", () => {
     const data = generateVillageData("newuser", summary, 1);
 
     expect(data.smithyLevel).toBe(1);
-    expect(data.houseLevel).toBe(1);
+    expect(data.researchLevel).toBe(1);
     expect(data.castleLevel).toBe(1);
     expect(data.farmLevel).toBe(1);
     expect(data.libraryLevel).toBe(1);

@@ -13,7 +13,7 @@ export function VillageCard({ village }: VillageCardProps) {
   // 表示する建物を種別とレベルの配列にまとめる
   const buildings: Array<{ type: BuildingType; level: number }> = [
     { type: "smithy", level: village.smithyLevel },
-    { type: "house", level: village.houseLevel },
+    { type: "research", level: village.researchLevel },
     { type: "castle", level: village.castleLevel },
     { type: "farm", level: village.farmLevel },
     { type: "library", level: village.libraryLevel },
@@ -215,9 +215,9 @@ function BuildingRow({ type, level }: { type: BuildingType; level: number }) {
 
 // 建物種別ごとのアクセントカラー。活動種別のカラーと対応づけている
 const BUILDING_COLORS: Record<BuildingType, string> = {
-  smithy: "#e2883a",  // PRのカラー（鍛冶屋に合う暖かいオレンジ）
-  house: "#4a8fd6",   // コミットのカラー（家に合う青）
-  castle: "#c9a23f",  // Issueのカラー（城に合う金）
+  smithy: "#e2883a",   // PRのカラー（鍛冶屋に合う暖かいオレンジ）
+  research: "#4a8fd6", // PR作成数のカラー（研究所に合う青）
+  castle: "#c9a23f",   // Issueのカラー（城に合う金）
   farm: "#3a9d52",    // 農場用のグリーン
   library: "#7d8a97", // レビューのカラー（図書館に合うグレーブルー）
 };
@@ -235,7 +235,7 @@ function BuildingIcon({ type, color }: { type: BuildingType; color: string }) {
           <rect x="6" y="4" width="5" height="10" rx="1" fill={color} opacity="0.6" />
         </svg>
       );
-    case "house":
+    case "research":
       return (
         <svg width="17" height="17" viewBox="0 0 17 17" style={{ flexShrink: 0 }}>
           <path d="M8.5 3L3 8h2v5h9V8h2L8.5 3z" fill={color} opacity="0.5" />

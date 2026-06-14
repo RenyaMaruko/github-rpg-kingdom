@@ -1,0 +1,1 @@
+ALTER TABLE "villages" RENAME COLUMN "house_level" TO "research_level";

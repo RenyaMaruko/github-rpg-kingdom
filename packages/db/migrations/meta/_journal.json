@@ -43,6 +43,13 @@
       "when": 1781364145156,
       "tag": "0005_acoustic_viper",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1781444146459,
+      "tag": "0006_youthful_maestro",
+      "breakpoints": true
     }
   ]
 }

@@ -13,7 +13,7 @@ interface VillageRow {
   level: number;
   population: number;
   smithy_level: number;
-  house_level: number;
+  research_level: number;
   castle_level: number;
   farm_level: number;
   library_level: number;
@@ -29,7 +29,7 @@ export async function findVillageByUserId(
 ): Promise<VillageRow | null> {
   const result = await db.execute(sql`
     SELECT id, user_id, name, level, population,
-           smithy_level, house_level, castle_level, farm_level, library_level,
+           smithy_level, research_level, castle_level, farm_level, library_level,
            created_at, updated_at
     FROM villages
     WHERE user_id = ${userId}
@@ -50,25 +50,25 @@ export async function upsertVillage(params: {
   level: number;
   population: number;
   smithyLevel: number;
-  houseLevel: number;
+  researchLevel: number;
   castleLevel: number;
   farmLevel: number;
   libraryLevel: number;
 }): Promise<VillageRow> {
   const result = await db.execute(sql`
-    INSERT INTO villages (user_id, name, level, population, smithy_level, house_level, castle_level, farm_level, library_level)
-    VALUES (${params.userId}, ${params.name}, ${params.level}, ${params.population}, ${params.smithyLevel}, ${params.houseLevel}, ${params.castleLevel}, ${params.farmLevel}, ${params.libraryLevel})
+    INSERT INTO villages (user_id, name, level, population, smithy_level, research_level, castle_level, farm_level, library_level)
+    VALUES (${params.userId}, ${params.name}, ${params.level}, ${params.population}, ${params.smithyLevel}, ${params.researchLevel}, ${params.castleLevel}, ${params.farmLevel}, ${params.libraryLevel})
     ON CONFLICT (user_id) DO UPDATE SET
       name = EXCLUDED.name,
       level = EXCLUDED.level,
       population = EXCLUDED.population,
       smithy_level = EXCLUDED.smithy_level,
-      house_level = EXCLUDED.house_level,
+      research_level = EXCLUDED.research_level,
       castle_level = EXCLUDED.castle_level,
       farm_level = EXCLUDED.farm_level,
       library_level = EXCLUDED.library_level,
       updated_at = NOW()
-    RETURNING id, user_id, name, level, population, smithy_level, house_level, castle_level, farm_level, library_level, created_at, updated_at
+    RETURNING id, user_id, name, level, population, smithy_level, research_level, castle_level, farm_level, library_level, created_at, updated_at
   `);
 
   const rows = result as unknown as VillageRow[];

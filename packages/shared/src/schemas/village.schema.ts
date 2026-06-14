@@ -4,7 +4,7 @@ import { z } from "zod";
 // 各建物は特定の GitHub 活動に対応しており、その件数に応じてレベルが決まる
 export const BuildingTypeSchema = z.enum([
   "smithy",   // 鍛冶屋 - コミット数に基づく
-  "house",    // 家 - PR作成数に基づく
+  "research", // 研究所 - PR作成数に基づく
   "castle",   // 城 - PRマージ数に基づく
   "farm",     // 農場 - 解決した Issue 数に基づく
   "library",  // 図書館 - レビュー数に基づく
@@ -15,7 +15,7 @@ export type BuildingType = z.infer<typeof BuildingTypeSchema>;
 // 建物の表示名（英語）。
 export const BUILDING_DISPLAY_NAMES: Record<BuildingType, string> = {
   smithy: "Smithy",
-  house: "House",
+  research: "Research",
   castle: "Castle",
   farm: "Farm",
   library: "Library",
@@ -24,7 +24,7 @@ export const BUILDING_DISPLAY_NAMES: Record<BuildingType, string> = {
 // 建物の表示名（日本語）。
 export const BUILDING_DISPLAY_NAMES_JA: Record<BuildingType, string> = {
   smithy: "\u935B\u51B6\u5C4B",  // 鍛冶屋
-  house: "\u5BB6",                // 家
+  research: "\u7814\u7A76\u6240",  // 研究所
   castle: "\u57CE",               // 城
   farm: "\u8FB2\u5834",           // 農場
   library: "\u56F3\u66F8\u9928",  // 図書館
@@ -33,7 +33,7 @@ export const BUILDING_DISPLAY_NAMES_JA: Record<BuildingType, string> = {
 // 各建物のレベルをまとめたスキーマ。
 export const BuildingLevelsSchema = z.object({
   smithy: z.number(),
-  house: z.number(),
+  research: z.number(),
   castle: z.number(),
   farm: z.number(),
   library: z.number(),
@@ -50,7 +50,7 @@ export const VillageSchema = z.object({
   level: z.number(),
   population: z.number(),
   smithyLevel: z.number(),
-  houseLevel: z.number(),
+  researchLevel: z.number(),
   castleLevel: z.number(),
   farmLevel: z.number(),
   libraryLevel: z.number(),

@@ -21,7 +21,7 @@ const mockVillage: Village = {
   level: 5,
   population: 105,
   smithyLevel: 6,
-  houseLevel: 4,
+  researchLevel: 4,
   castleLevel: 3,
   farmLevel: 3,
   libraryLevel: 5,

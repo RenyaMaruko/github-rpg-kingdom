@@ -52,7 +52,7 @@ export function calculateBuildingLevel(count: number): number {
  *
  * 対応関係:
  * - 鍛冶屋（smithy）: コミット数
- * - 家（house）: PR 作成数
+ * - 研究所（research）: PR 作成数
  * - 城（castle）: PR マージ数
  * - 農場（farm）: Issue 解決数
  * - 図書館（library）: レビュー数
@@ -62,7 +62,7 @@ export function calculateBuildingLevels(
 ): BuildingLevels {
   return {
     smithy: calculateBuildingLevel(summary.totalCommits),
-    house: calculateBuildingLevel(summary.totalPRsCreated),
+    research: calculateBuildingLevel(summary.totalPRsCreated),
     castle: calculateBuildingLevel(summary.totalPRsMerged),
     farm: calculateBuildingLevel(summary.totalIssues),
     library: calculateBuildingLevel(summary.totalReviews),
@@ -85,7 +85,7 @@ export function calculateBuildingLevels(
 export function calculateVillageLevel(buildingLevels: BuildingLevels): number {
   const totalBuildingLevels =
     buildingLevels.smithy +
-    buildingLevels.house +
+    buildingLevels.research +
     buildingLevels.castle +
     buildingLevels.farm +
     buildingLevels.library;
@@ -146,7 +146,7 @@ export function generateVillageData(
   level: number;
   population: number;
   smithyLevel: number;
-  houseLevel: number;
+  researchLevel: number;
   castleLevel: number;
   farmLevel: number;
   libraryLevel: number;
@@ -162,7 +162,7 @@ export function generateVillageData(
     level: villageLevel,
     population: normalizedPopulation,
     smithyLevel: buildingLevels.smithy,
-    houseLevel: buildingLevels.house,
+    researchLevel: buildingLevels.research,
     castleLevel: buildingLevels.castle,
     farmLevel: buildingLevels.farm,
     libraryLevel: buildingLevels.library,
