@@ -119,7 +119,7 @@ export function CharacterCard({ character }: CharacterCardProps) {
               fontFeatureSettings: '"tnum"',
             }}
           >
-            {currentExp.toLocaleString()} / {expForNextLevel.toLocaleString()}
+            {expInLevel.toLocaleString()} / {expNeeded.toLocaleString()}
           </span>
         </div>
         <div
