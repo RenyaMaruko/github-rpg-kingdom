@@ -8,6 +8,8 @@ import { charactersRoute } from "./features/characters/characters.route";
 import { generateOrUpdateCharacter } from "./features/characters/characters.service";
 import { villagesRoute } from "./features/villages/villages.route";
 import { generateOrUpdateVillage } from "./features/villages/villages.service";
+import { fetchCollaboratorPopulation } from "./infrastructure/github/github.collaborators";
+import { getUserAccessToken } from "./infrastructure/auth/user-credentials";
 
 /**
  * Hono アプリケーションを組み立てて返すコンポジションルート。
@@ -35,7 +37,23 @@ export function createApp() {
   // 同期完了後にキャラクターと村の両方を生成・更新する。
   const activitiesRoute = createActivitiesRoute(async (userId, username, summary) => {
     await generateOrUpdateCharacter(userId, summary);
-    await generateOrUpdateVillage(userId, username, summary);
+
+    // 村の人口は「協働メンバーのユニーク数」。GitHub API（collaborators）から取得する。
+    // GitHub API 呼び出しは infrastructure に隔離する規約に従い、ここで取得して村サービスに渡す。
+    // 取得に失敗しても同期全体を止めないよう、人口は undefined にして
+    // 村サービス側で前回値 or 最低1人にフォールバックさせる（安全側に倒す）。
+    let population: number | undefined;
+    try {
+      const accessToken = await getUserAccessToken(userId);
+      if (accessToken) {
+        population = await fetchCollaboratorPopulation(accessToken, username);
+      }
+    } catch (err) {
+      console.error("Collaborator population fetch failed (fallback applied):", err);
+      population = undefined;
+    }
+
+    await generateOrUpdateVillage(userId, username, summary, population);
   });
 
   // 各 feature のルートをパスごとにマウント

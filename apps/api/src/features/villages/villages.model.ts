@@ -11,8 +11,7 @@ import type { BuildingLevels } from "@github-rpg/shared";
 import {
   BUILDING_LEVEL_SCALE,
   VILLAGE_LEVEL_DIVISOR,
-  POPULATION_PER_PR,
-  POPULATION_BASE,
+  POPULATION_MINIMUM,
 } from "@github-rpg/shared";
 
 // ============================================================
@@ -95,27 +94,23 @@ export function calculateVillageLevel(buildingLevels: BuildingLevels): number {
 }
 
 // ============================================================
-// 人口計算
+// 人口の正規化
 // ============================================================
 
 /**
- * 村の人口を計算する。
+ * 村の人口（協働メンバーのユニーク数）を表示・保存用に正規化する。
  *
- * 人口は PR 作成数（家の建物）に基づく。
- * PR 作成 = 家を建てる = 住民が増える、という見立て。
- *
- * 計算式: population = POPULATION_BASE + totalPRsCreated * POPULATION_PER_PR
- *
- * これにより以下を満たす:
- * - PR が0でも最低 POPULATION_BASE の人口がいる
- * - PR が多いほど人口が増える（単純化のため線形に増加）
+ * 人口は GitHub API（collaborators 取得）由来の値であり、ここでは計算しない。
+ * この関数は「不正な値（負数・小数・取得失敗時の 0 など）を安全な整数に丸める」だけの
+ * 純粋関数。自分自身は必ず村にいるため、最低でも POPULATION_MINIMUM（1人）を保証する。
  */
-export function calculatePopulation(totalPRsCreated: number): number {
-  // 負の値なら基礎人口を返す
-  if (totalPRsCreated < 0) {
-    return POPULATION_BASE;
+export function normalizePopulation(population: number): number {
+  // 不正な値（NaN や負数）や 0 は最低人口にフォールバックする
+  if (!Number.isFinite(population) || population < POPULATION_MINIMUM) {
+    return POPULATION_MINIMUM;
   }
-  return POPULATION_BASE + totalPRsCreated * POPULATION_PER_PR;
+  // 小数で来た場合に備えて整数に丸める
+  return Math.floor(population);
 }
 
 // ============================================================
@@ -136,12 +131,16 @@ export function generateVillageName(username: string): string {
 // ============================================================
 
 /**
- * 活動サマリーとユーザー名から村の完全なデータを生成する。
+ * 活動サマリー・ユーザー名・協働メンバー数から村の完全なデータを生成する。
  * 純粋関数（副作用・DB アクセスなし）で、村名・レベル・人口・各建物レベルをまとめて返す。
+ *
+ * 建物レベル・村レベルは活動量ベースで算出する（従来通り）。
+ * 人口だけは GitHub API 由来の「協働メンバーのユニーク数」を受け取り、正規化して使う。
  */
 export function generateVillageData(
   username: string,
-  summary: ActivitySummary
+  summary: ActivitySummary,
+  population: number
 ): {
   name: string;
   level: number;
@@ -154,13 +153,14 @@ export function generateVillageData(
 } {
   const buildingLevels = calculateBuildingLevels(summary);
   const villageLevel = calculateVillageLevel(buildingLevels);
-  const population = calculatePopulation(summary.totalPRsCreated);
+  // 人口は協働メンバー数（引数）を正規化して使う
+  const normalizedPopulation = normalizePopulation(population);
   const name = generateVillageName(username);
 
   return {
     name,
     level: villageLevel,
-    population,
+    population: normalizedPopulation,
     smithyLevel: buildingLevels.smithy,
     houseLevel: buildingLevels.house,
     castleLevel: buildingLevels.castle,

@@ -84,7 +84,6 @@ export const BUILDING_LEVEL_SCALE = 1.2;
 // つまり建物レベルの平均を切り捨て、それに 1 を足した値が村レベルになる
 export const VILLAGE_LEVEL_DIVISOR = 5;
 
-// 人口計算用の定数。
-// 人口 = PR作成数 * POPULATION_PER_PR で算出し、最低でも 1 を保証する
-export const POPULATION_PER_PR = 2;
-export const POPULATION_BASE = 5;
+// 人口（協働メンバー数）が取得できなかった場合に保証する最低人口。
+// 自分自身は必ず村にいるため、最低でも 1 人とする。
+export const POPULATION_MINIMUM = 1;

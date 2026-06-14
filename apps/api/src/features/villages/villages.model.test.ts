@@ -3,7 +3,7 @@ import {
   calculateBuildingLevel,
   calculateBuildingLevels,
   calculateVillageLevel,
-  calculatePopulation,
+  normalizePopulation,
   generateVillageName,
   generateVillageData,
 } from "./villages.model";
@@ -209,38 +209,35 @@ describe("calculateVillageLevel", () => {
 });
 
 // ============================================================
-// calculatePopulation
+// normalizePopulation
 // ============================================================
 
-describe("calculatePopulation", () => {
-  it("returns base population for 0 PRs", () => {
-    expect(calculatePopulation(0)).toBe(5);
+describe("normalizePopulation", () => {
+  it("returns the collaborator count as-is for valid values", () => {
+    // 人口は協働メンバーのユニーク数。正常な値はそのまま返す
+    expect(normalizePopulation(1)).toBe(1);
+    expect(normalizePopulation(5)).toBe(5);
+    expect(normalizePopulation(42)).toBe(42);
   });
 
-  it("returns base population for negative PRs", () => {
-    expect(calculatePopulation(-5)).toBe(5);
+  it("falls back to the minimum (1) for 0", () => {
+    // 自分自身は必ず村にいるため、0 でも最低1人にする
+    expect(normalizePopulation(0)).toBe(1);
   });
 
-  it("increases with PR count", () => {
-    const pop10 = calculatePopulation(10);
-    const pop50 = calculatePopulation(50);
-
-    expect(pop50).toBeGreaterThan(pop10);
+  it("falls back to the minimum (1) for negative values", () => {
+    expect(normalizePopulation(-5)).toBe(1);
   });
 
-  it("calculates correct population for known values", () => {
-    // PR 0件: 5 + 0 * 2 = 5
-    expect(calculatePopulation(0)).toBe(5);
-    // PR 10件: 5 + 10 * 2 = 25
-    expect(calculatePopulation(10)).toBe(25);
-    // PR 100件: 5 + 100 * 2 = 205
-    expect(calculatePopulation(100)).toBe(205);
+  it("falls back to the minimum (1) for NaN and non-finite values", () => {
+    // NaN や Infinity などの非有限値は最低人口にフォールバックする
+    expect(normalizePopulation(Number.NaN)).toBe(1);
+    expect(normalizePopulation(Number.POSITIVE_INFINITY)).toBe(1);
   });
 
-  it("has more population when more PRs are created", () => {
-    // 仕様「PR 作成数 = 家の建物。PR が多いほど人口が増える」を検証する
-    expect(calculatePopulation(100)).toBeGreaterThan(calculatePopulation(10));
-    expect(calculatePopulation(10)).toBeGreaterThan(calculatePopulation(0));
+  it("rounds down fractional values to an integer", () => {
+    expect(normalizePopulation(3.9)).toBe(3);
+    expect(normalizePopulation(1.2)).toBe(1);
   });
 });
 
@@ -274,16 +271,31 @@ describe("generateVillageData", () => {
       totalReviews: 40,
     };
 
-    const data = generateVillageData("testuser", summary);
+    // \u4EBA\u53E3\u306F\u5354\u50CD\u30E1\u30F3\u30D0\u30FC\u306E\u30E6\u30CB\u30FC\u30AF\u6570\uFF08\u5F15\u6570\u3067\u6E21\u3059\uFF09
+    const data = generateVillageData("testuser", summary, 5);
 
     expect(data.name).toBe("testuser\u738B\u56FD");
     expect(data.level).toBeGreaterThanOrEqual(1);
-    expect(data.population).toBeGreaterThanOrEqual(5);
+    expect(data.population).toBe(5);
     expect(data.smithyLevel).toBeGreaterThanOrEqual(1);
     expect(data.houseLevel).toBeGreaterThanOrEqual(1);
     expect(data.castleLevel).toBeGreaterThanOrEqual(1);
     expect(data.farmLevel).toBeGreaterThanOrEqual(1);
     expect(data.libraryLevel).toBeGreaterThanOrEqual(1);
+  });
+
+  it("uses the passed collaborator count as the population", () => {
+    const summary: ActivitySummary = {
+      totalCommits: 1000,
+      totalPRsCreated: 200,
+      totalPRsMerged: 150,
+      totalIssues: 50,
+      totalReviews: 80,
+    };
+
+    // \u4EBA\u53E3\u306F\u6D3B\u52D5\u91CF\u3067\u306F\u306A\u304F\u5354\u50CD\u30E1\u30F3\u30D0\u30FC\u6570\u3067\u6C7A\u307E\u308B\u3002PR \u304C\u591A\u304F\u3066\u3082\u4EBA\u53E3\u306F\u5F15\u6570\u306E\u5024\u306E\u307E\u307E
+    expect(generateVillageData("u", summary, 3).population).toBe(3);
+    expect(generateVillageData("u", summary, 12).population).toBe(12);
   });
 
   it("returns consistent results for the same input", () => {
@@ -295,8 +307,8 @@ describe("generateVillageData", () => {
       totalReviews: 200,
     };
 
-    const data1 = generateVillageData("user1", summary);
-    const data2 = generateVillageData("user1", summary);
+    const data1 = generateVillageData("user1", summary, 7);
+    const data2 = generateVillageData("user1", summary, 7);
 
     expect(data1).toEqual(data2);
   });
@@ -312,13 +324,13 @@ describe("generateVillageData", () => {
 
     // 例外を投げず、DB にアクセスせず、入力も書き換えないはず
     const originalSummary = { ...summary };
-    generateVillageData("testuser", summary);
+    generateVillageData("testuser", summary, 5);
 
     // 入力が変更されていないことを確認する
     expect(summary).toEqual(originalSummary);
   });
 
-  it("returns level 1 buildings and minimum population for zero activity", () => {
+  it("returns level 1 buildings and minimum population (1) for zero activity and solo collaborator", () => {
     const summary: ActivitySummary = {
       totalCommits: 0,
       totalPRsCreated: 0,
@@ -327,13 +339,28 @@ describe("generateVillageData", () => {
       totalReviews: 0,
     };
 
-    const data = generateVillageData("newuser", summary);
+    // 協働メンバーが自分1人だけ（人口1）のケース
+    const data = generateVillageData("newuser", summary, 1);
 
     expect(data.smithyLevel).toBe(1);
     expect(data.houseLevel).toBe(1);
     expect(data.castleLevel).toBe(1);
     expect(data.farmLevel).toBe(1);
     expect(data.libraryLevel).toBe(1);
-    expect(data.population).toBe(5);
+    expect(data.population).toBe(1);
+  });
+
+  it("falls back to minimum population (1) when collaborator count is 0", () => {
+    const summary: ActivitySummary = {
+      totalCommits: 10,
+      totalPRsCreated: 5,
+      totalPRsMerged: 2,
+      totalIssues: 1,
+      totalReviews: 3,
+    };
+
+    // 取得失敗等で 0 が来ても、自分は必ず村にいるため最低1人になる
+    const data = generateVillageData("newuser", summary, 0);
+    expect(data.population).toBe(1);
   });
 });

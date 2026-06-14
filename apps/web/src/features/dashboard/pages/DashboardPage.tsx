@@ -7,7 +7,7 @@ import { useActivitySummary } from "../hooks/useActivitySummary";
 import { useRefresh } from "../hooks/useRefresh";
 import { useContributions } from "../hooks/useContributions";
 import { useCharacter, CharacterCard } from "../../character";
-import { useVillage } from "../../village";
+import { useVillage, VillageCard } from "../../village";
 import { ShareButton } from "../../share";
 import { Sidebar } from "../components/Sidebar";
 import { MobileHeader } from "../components/MobileHeader";
@@ -499,6 +499,9 @@ export function DashboardPage() {
                   <div className="dash-rcol">
                     {/* 活動サマリー */}
                     {summary && <ActivitySummary summary={summary} />}
+
+                    {/* 村カード: 村名・村レベル・人口（協働メンバー数）・各建物レベルを表示 */}
+                    {village && <VillageCard village={village} />}
 
                     {/* コントリビューショングラフ */}
                     {contributions && (

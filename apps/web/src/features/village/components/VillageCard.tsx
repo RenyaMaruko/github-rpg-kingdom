@@ -132,6 +132,7 @@ export function VillageCard({ village }: VillageCardProps) {
           Population
         </span>
         <span
+          data-testid="village-population-value"
           style={{
             marginLeft: "auto",
             fontFamily: "'Outfit', 'Noto Sans JP', sans-serif",
@@ -142,6 +143,17 @@ export function VillageCard({ village }: VillageCardProps) {
           }}
         >
           {village.population.toLocaleString()}
+          {/* 人口は「N人」表記。単位の「人」だけ本文フォントで小さく添える */}
+          <span
+            style={{
+              fontFamily: "'Noto Sans JP', sans-serif",
+              fontSize: "12px",
+              fontWeight: 700,
+              marginLeft: "2px",
+            }}
+          >
+            {"人"}
+          </span>
         </span>
       </div>
 
