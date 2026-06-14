@@ -1,5 +1,5 @@
 import type { Village } from "@github-rpg/shared";
-import { BUILDING_DISPLAY_NAMES } from "@github-rpg/shared";
+import { BUILDING_DISPLAY_NAMES_JA } from "@github-rpg/shared";
 import type { BuildingType } from "@github-rpg/shared";
 
 interface VillageCardProps {
@@ -50,7 +50,7 @@ export function VillageCard({ village }: VillageCardProps) {
               marginBottom: "6px",
             }}
           >
-            VILLAGE
+村
           </div>
           <div
             data-testid="village-name"
@@ -129,7 +129,7 @@ export function VillageCard({ village }: VillageCardProps) {
             fontWeight: 700,
           }}
         >
-          Population
+人口
         </span>
         <span
           data-testid="village-population-value"
@@ -181,7 +181,7 @@ export function VillageCard({ village }: VillageCardProps) {
  * 建物1種類分の行。アイコン・表示名・レベルを横並びで表示する。
  */
 function BuildingRow({ type, level }: { type: BuildingType; level: number }) {
-  const displayName = BUILDING_DISPLAY_NAMES[type];
+  const displayName = BUILDING_DISPLAY_NAMES_JA[type];
   const color = BUILDING_COLORS[type];
   const testId = `building-${type}`;
 
