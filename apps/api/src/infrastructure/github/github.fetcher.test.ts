@@ -2,8 +2,14 @@ import { describe, it, expect } from "vitest";
 import {
   parseContributionActivities,
   parseMergedPRActivities,
+  buildYearRanges,
+  mergeRepoEntries,
+  aggregateYearCollections,
 } from "./github.fetcher";
-import type { UserContributionsData } from "./github.types";
+import type {
+  UserContributionsData,
+  ContributionsCollection,
+} from "./github.types";
 
 /**
  * テスト用に UserContributionsData のモックを生成するヘルパー。
@@ -387,5 +393,256 @@ describe("parseMergedPRActivities", () => {
     for (const activity of result) {
       expect(activity.actionType).toBe("pr_merged");
     }
+  });
+});
+
+/**
+ * リポジトリ別内訳エントリを簡潔に作るヘルパー。
+ */
+function repoEntry(
+  nameWithOwner: string,
+  ownerLogin: string,
+  totalCount: number,
+  isFork = false
+): ContributionsCollection["commitContributionsByRepository"][number] {
+  return {
+    repository: { nameWithOwner, owner: { login: ownerLogin }, isFork },
+    contributions: { totalCount },
+  };
+}
+
+/**
+ * 1年分の collection を簡潔に作るヘルパー。
+ * 総数はリポジトリ別内訳の合計から自動算出する。
+ */
+function yearCollection(overrides?: {
+  commitRepos?: Array<[string, string, number]>;
+  prRepos?: Array<[string, string, number]>;
+  reviewRepos?: Array<[string, string, number]>;
+  issueRepos?: Array<[string, string, number]>;
+}): ContributionsCollection {
+  const {
+    commitRepos = [],
+    prRepos = [],
+    reviewRepos = [],
+    issueRepos = [],
+  } = overrides || {};
+
+  const toEntries = (
+    rows: Array<[string, string, number]>
+  ): ContributionsCollection["commitContributionsByRepository"] =>
+    rows.map(([n, o, c]) => repoEntry(n, o, c));
+  const sum = (rows: Array<[string, string, number]>) =>
+    rows.reduce((acc, r) => acc + r[2], 0);
+
+  return {
+    totalCommitContributions: sum(commitRepos),
+    totalPullRequestContributions: sum(prRepos),
+    totalPullRequestReviewContributions: sum(reviewRepos),
+    totalIssueContributions: sum(issueRepos),
+    contributionCalendar: { totalContributions: 0, weeks: [] },
+    commitContributionsByRepository: toEntries(commitRepos),
+    pullRequestContributionsByRepository: toEntries(prRepos),
+    pullRequestReviewContributionsByRepository: toEntries(reviewRepos),
+    issueContributionsByRepository: toEntries(issueRepos),
+  };
+}
+
+describe("buildYearRanges", () => {
+  it("should create one range per year from creation year to current year", () => {
+    const ranges = buildYearRanges(
+      "2021-06-15T08:30:00Z",
+      new Date("2024-03-10T12:00:00Z")
+    );
+    // 2021, 2022, 2023, 2024 の4年分
+    expect(ranges.map((r) => r.year)).toEqual([2021, 2022, 2023, 2024]);
+  });
+
+  it("should use createdAt as the from of the creation year", () => {
+    const ranges = buildYearRanges(
+      "2021-06-15T08:30:00Z",
+      new Date("2024-03-10T12:00:00Z")
+    );
+    // 作成年の from は createdAt そのもの（年初ではない）
+    expect(ranges[0].from).toBe("2021-06-15T08:30:00.000Z");
+  });
+
+  it("should use now as the to of the current year", () => {
+    const now = new Date("2024-03-10T12:00:00Z");
+    const ranges = buildYearRanges("2021-06-15T08:30:00Z", now);
+    const last = ranges[ranges.length - 1];
+    expect(last.year).toBe(2024);
+    expect(last.to).toBe(now.toISOString());
+  });
+
+  it("should use Jan 1 and Dec 31 for full middle years", () => {
+    const ranges = buildYearRanges(
+      "2021-06-15T08:30:00Z",
+      new Date("2024-03-10T12:00:00Z")
+    );
+    const year2022 = ranges.find((r) => r.year === 2022)!;
+    expect(year2022.from).toBe("2022-01-01T00:00:00.000Z");
+    expect(year2022.to).toBe("2022-12-31T23:59:59.000Z");
+  });
+
+  it("should never span more than one year per range (GitHub API constraint)", () => {
+    const ranges = buildYearRanges(
+      "2015-02-01T00:00:00Z",
+      new Date("2024-03-10T12:00:00Z")
+    );
+    // 各範囲の from→to が1年（ミリ秒）を超えないこと
+    const oneYearMs = 366 * 24 * 60 * 60 * 1000; // うるう年も許容する余裕
+    for (const r of ranges) {
+      const span = new Date(r.to).getTime() - new Date(r.from).getTime();
+      expect(span).toBeLessThanOrEqual(oneYearMs);
+      expect(span).toBeGreaterThan(0);
+    }
+  });
+
+  it("should handle account created in the current year (single range)", () => {
+    const now = new Date("2024-03-10T12:00:00Z");
+    const ranges = buildYearRanges("2024-01-20T00:00:00Z", now);
+    expect(ranges).toHaveLength(1);
+    expect(ranges[0].from).toBe("2024-01-20T00:00:00.000Z");
+    expect(ranges[0].to).toBe(now.toISOString());
+  });
+});
+
+describe("mergeRepoEntries", () => {
+  it("should return empty array for empty input", () => {
+    expect(mergeRepoEntries([])).toEqual([]);
+    expect(mergeRepoEntries([[], []])).toEqual([]);
+  });
+
+  it("should sum counts for the same repository across years", () => {
+    const merged = mergeRepoEntries([
+      [repoEntry("alice/repo", "alice", 10)],
+      [repoEntry("alice/repo", "alice", 25)],
+      [repoEntry("alice/repo", "alice", 5)],
+    ]);
+    expect(merged).toHaveLength(1);
+    expect(merged[0].repository.nameWithOwner).toBe("alice/repo");
+    expect(merged[0].contributions.totalCount).toBe(40);
+  });
+
+  it("should keep separate repositories distinct", () => {
+    const merged = mergeRepoEntries([
+      [repoEntry("alice/a", "alice", 10), repoEntry("bob/b", "bob", 3)],
+      [repoEntry("alice/a", "alice", 7)],
+    ]);
+    const byName = Object.fromEntries(
+      merged.map((m) => [m.repository.nameWithOwner, m.contributions.totalCount])
+    );
+    expect(byName["alice/a"]).toBe(17);
+    expect(byName["bob/b"]).toBe(3);
+  });
+
+  it("should preserve owner and isFork per repository", () => {
+    const merged = mergeRepoEntries([
+      [repoEntry("bob/oss", "bob", 4, true)],
+      [repoEntry("bob/oss", "bob", 6, true)],
+    ]);
+    expect(merged[0].repository.owner.login).toBe("bob");
+    expect(merged[0].repository.isFork).toBe(true);
+    expect(merged[0].contributions.totalCount).toBe(10);
+  });
+
+  it("should not mutate the input entries", () => {
+    const input = [repoEntry("alice/repo", "alice", 10)];
+    mergeRepoEntries([input, [repoEntry("alice/repo", "alice", 5)]]);
+    // 元の入力エントリの件数は変わっていないこと
+    expect(input[0].contributions.totalCount).toBe(10);
+  });
+});
+
+describe("aggregateYearCollections", () => {
+  const emptyCalendar: ContributionsCollection["contributionCalendar"] = {
+    totalContributions: 0,
+    weeks: [],
+  };
+
+  it("should sum totals across all years", () => {
+    const collections = [
+      yearCollection({
+        commitRepos: [["alice/repo", "alice", 10]],
+        prRepos: [["alice/repo", "alice", 2]],
+      }),
+      yearCollection({
+        commitRepos: [["alice/repo", "alice", 30]],
+        prRepos: [["alice/repo", "alice", 5]],
+        issueRepos: [["alice/repo", "alice", 4]],
+      }),
+    ];
+    const result = aggregateYearCollections(collections, emptyCalendar);
+    expect(result.totalCommitContributions).toBe(40);
+    expect(result.totalPullRequestContributions).toBe(7);
+    expect(result.totalIssueContributions).toBe(4);
+    expect(result.totalPullRequestReviewContributions).toBe(0);
+  });
+
+  it("should merge repository breakdowns across years", () => {
+    const collections = [
+      yearCollection({ commitRepos: [["alice/a", "alice", 10]] }),
+      yearCollection({
+        commitRepos: [
+          ["alice/a", "alice", 20],
+          ["bob/b", "bob", 5],
+        ],
+      }),
+    ];
+    const result = aggregateYearCollections(collections, emptyCalendar);
+    const byName = Object.fromEntries(
+      result.commitContributionsByRepository.map((e) => [
+        e.repository.nameWithOwner,
+        e.contributions.totalCount,
+      ])
+    );
+    expect(byName["alice/a"]).toBe(30);
+    expect(byName["bob/b"]).toBe(5);
+  });
+
+  it("should use the provided recent calendar (not aggregate calendars)", () => {
+    const recentCalendar: ContributionsCollection["contributionCalendar"] = {
+      totalContributions: 123,
+      weeks: [
+        { contributionDays: [{ date: "2024-01-01", contributionCount: 3 }] },
+      ],
+    };
+    const result = aggregateYearCollections(
+      [yearCollection({ commitRepos: [["alice/a", "alice", 1]] })],
+      recentCalendar
+    );
+    // 草カレンダーは直近1年のものがそのまま使われること
+    expect(result.contributionCalendar).toBe(recentCalendar);
+    expect(result.contributionCalendar.totalContributions).toBe(123);
+  });
+
+  it("should produce a collection consumable by parseContributionActivities", () => {
+    // 全期間合算 → 活動レコード化までの一気通貫を検証する
+    const collections = [
+      yearCollection({ commitRepos: [["alice/a", "alice", 10]] }),
+      yearCollection({ commitRepos: [["alice/a", "alice", 15]] }),
+    ];
+    const aggregated = aggregateYearCollections(collections, {
+      totalContributions: 0,
+      weeks: [],
+    });
+    const data: UserContributionsData = {
+      user: { login: "alice", contributionsCollection: aggregated },
+    };
+    const activities = parseContributionActivities(data, "2021-06-15");
+    const repoCommit = activities.find(
+      (a) => a.repositoryName === "alice/a" && a.actionType === "commit"
+    );
+    // 2年分（10 + 15）が合算されていること
+    expect(repoCommit?.count).toBe(25);
+    expect(repoCommit?.activityDate).toBe("2021-06-15");
+    expect(repoCommit?.isOwnRepo).toBe(true);
+  });
+
+  it("should handle empty collections", () => {
+    const result = aggregateYearCollections([], emptyCalendar);
+    expect(result.totalCommitContributions).toBe(0);
+    expect(result.commitContributionsByRepository).toEqual([]);
   });
 });

@@ -88,6 +88,18 @@ export interface UserContributionsData {
   };
 }
 
+// 全期間取得クエリのレスポンス全体。
+// user の直下に createdAt と、年ごとのエイリアス（y2015, y2016, ...）で
+// 各年の contributionsCollection がぶら下がる動的な構造になっている。
+export interface AllYearsContributionsData {
+  user: {
+    login: string;
+    createdAt: string;
+    // 年エイリアス（"y2015" 等）-> その年の contributionsCollection
+    [yearAlias: string]: unknown;
+  };
+}
+
 // マージ済み PR 取得クエリのレスポンス全体（ページネーション情報を含む）
 export interface MergedPRsData {
   user: {

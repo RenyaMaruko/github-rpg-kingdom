@@ -1,24 +1,55 @@
 import { graphqlQuery } from "./github.client";
 import type {
   UserContributionsData,
+  ContributionsCollection,
+  AllYearsContributionsData,
   MergedPRsData,
   FetchedGitHubData,
   ParsedActivity,
 } from "./github.types";
 
+// 1リクエストにまとめて取得する年数の上限（初期値）。
+// GitHub の contributionsCollection は from/to が1年を超えるとエラーになるため、
+// 年ごとにエイリアスを分けて1リクエストに詰め込む。年数 × リポジトリ別内訳で
+// ノードが増えると複雑度エラーになり得るので、エラー時はこの値を半減してフォールバックする。
+const MAX_YEARS_PER_REQUEST = 10;
+
+// 1年分の contributionsCollection から取得するフィールド片。
+// 各年のエイリアス（y2015 等）でこのフラグメント相当を展開して使う。
+// 注意: contributionCalendar（草）はリクエストを軽くするため、ここでは含めない。
+// 草は「直近1年」だけ別途取得する（仕様: 草グラフは直近1年のグリッド表示）。
+const YEAR_FIELDS = `
+  totalCommitContributions
+  totalPullRequestContributions
+  totalPullRequestReviewContributions
+  totalIssueContributions
+  commitContributionsByRepository(maxRepositories: 100) {
+    repository { nameWithOwner owner { login } isFork }
+    contributions { totalCount }
+  }
+  pullRequestContributionsByRepository(maxRepositories: 100) {
+    repository { nameWithOwner owner { login } isFork }
+    contributions { totalCount }
+  }
+  pullRequestReviewContributionsByRepository(maxRepositories: 100) {
+    repository { nameWithOwner owner { login } isFork }
+    contributions { totalCount }
+  }
+  issueContributionsByRepository(maxRepositories: 100) {
+    repository { nameWithOwner owner { login } isFork }
+    contributions { totalCount }
+  }
+`;
+
 /**
- * 指定した1年間のユーザーのコントリビューションデータを取得する GraphQL クエリ。
- * コミット・作成PR・レビュー・Issue をすべてリポジトリ単位で内訳付きで取得する。
+ * 直近1年の草カレンダー（contributionCalendar）だけを取得する GraphQL クエリ。
+ * 草グラフは「直近1年のグリッド表示」が仕様なので、全期間ではなく直近1年に限定する。
  */
-const CONTRIBUTIONS_QUERY = `
+const CALENDAR_QUERY = `
   query($username: String!, $from: DateTime!, $to: DateTime!) {
     user(login: $username) {
       login
       contributionsCollection(from: $from, to: $to) {
-        totalCommitContributions
-        totalPullRequestContributions
-        totalPullRequestReviewContributions
-        totalIssueContributions
         contributionCalendar {
           totalContributions
           weeks {
@@ -26,46 +57,6 @@ const CONTRIBUTIONS_QUERY = `
               date
               contributionCount
             }
-          }
-        }
-        commitContributionsByRepository(maxRepositories: 100) {
-          repository {
-            nameWithOwner
-            owner { login }
-            isFork
-          }
-          contributions {
-            totalCount
-          }
-        }
-        pullRequestContributionsByRepository(maxRepositories: 100) {
-          repository {
-            nameWithOwner
-            owner { login }
-            isFork
-          }
-          contributions {
-            totalCount
-          }
-        }
-        pullRequestReviewContributionsByRepository(maxRepositories: 100) {
-          repository {
-            nameWithOwner
-            owner { login }
-            isFork
-          }
-          contributions {
-            totalCount
-          }
-        }
-        issueContributionsByRepository(maxRepositories: 100) {
-          repository {
-            nameWithOwner
-            owner { login }
-            isFork
-          }
-          contributions {
-            totalCount
           }
         }
       }
@@ -107,15 +98,225 @@ function isOwnRepository(repoOwner: string, username: string): boolean {
   return repoOwner.toLowerCase() === username.toLowerCase();
 }
 
+// 1年分の取得期間（その年の from / to）と、エイリアスに使う年。
+interface YearRange {
+  year: number;
+  from: string; // ISO 8601
+  to: string; // ISO 8601
+}
+
 /**
- * 直近1年（365日）のコントリビューションデータを取得する。
- * GitHub の contributionsCollection は1年以内の範囲しか扱えない。
- * 取得データと期間の開始日の両方を返す。
+ * アカウント作成日（createdAt）から現在までを、1年ごとの期間に分割する。
+ *
+ * - 作成年の from は createdAt そのもの（年初ではなくアカウント作成時刻）
+ * - 今年の to は「今」
+ * - それ以外の年は その年の 1/1 00:00:00Z 〜 12/31 23:59:59Z
+ *
+ * contributionsCollection は from/to が1年を超えるとエラーになるため、
+ * 各期間が必ず1年以内に収まるように区切る。単体テスト用に純粋関数として export。
  */
-async function fetchContributions(
+export function buildYearRanges(createdAt: string, now: Date): YearRange[] {
+  const createdDate = new Date(createdAt);
+  const startYear = createdDate.getUTCFullYear();
+  const endYear = now.getUTCFullYear();
+
+  const ranges: YearRange[] = [];
+
+  // 作成年から今年まで1年ずつ範囲を作る
+  for (let year = startYear; year <= endYear; year++) {
+    // from: 作成年なら createdAt、それ以外はその年の年初（UTC）
+    const from =
+      year === startYear
+        ? createdDate.toISOString()
+        : new Date(Date.UTC(year, 0, 1, 0, 0, 0)).toISOString();
+
+    // to: 今年なら「今」、それ以外はその年の年末（UTC）
+    const to =
+      year === endYear
+        ? now.toISOString()
+        : new Date(Date.UTC(year, 11, 31, 23, 59, 59)).toISOString();
+
+    ranges.push({ year, from, to });
+  }
+
+  return ranges;
+}
+
+/**
+ * 複数年の YearRange をまとめて取得する GraphQL クエリを組み立てる。
+ *
+ * 生成されるクエリの形:
+ *   query($username: String!) {
+ *     user(login: $username) {
+ *       login
+ *       createdAt
+ *       y2023: contributionsCollection(from: "...", to: "...") { ...YEAR_FIELDS }
+ *       y2024: contributionsCollection(from: "...", to: "...") { ...YEAR_FIELDS }
+ *     }
+ *   }
+ *
+ * from / to は DateTime リテラルとして JSON.stringify でエスケープして埋め込む。
+ */
+function buildAllYearsQuery(ranges: YearRange[]): string {
+  const yearFields = ranges
+    .map((range) => {
+      const from = JSON.stringify(range.from);
+      const to = JSON.stringify(range.to);
+      return `y${range.year}: contributionsCollection(from: ${from}, to: ${to}) {${YEAR_FIELDS}}`;
+    })
+    .join("\n");
+
+  return `
+    query($username: String!) {
+      user(login: $username) {
+        login
+        createdAt
+${yearFields}
+      }
+    }
+  `;
+}
+
+/**
+ * 全期間（アカウント作成時〜現在）の集計データを取得する。
+ *
+ * 流れ:
+ * 1. まず createdAt を取得し、作成年から現在までの YearRange を作る
+ * 2. 全年を1リクエストにまとめて取得を試みる
+ * 3. 複雑度エラー等で失敗したら「1リクエストあたりの年数」を半減して分割取得する
+ *
+ * 取得した各年の collection を配列で返す。合算は呼び出し元の純粋関数で行う。
+ */
+async function fetchAllYearsContributions(
   accessToken: string,
   username: string
-): Promise<{ data: UserContributionsData; periodStart: string }> {
+): Promise<{
+  collections: ContributionsCollection[];
+  periodStart: string;
+}> {
+  const now = new Date();
+
+  // 1. まず createdAt を取得する（年範囲の起点に必要）
+  const createdAt = await fetchAccountCreatedAt(accessToken, username);
+  const ranges = buildYearRanges(createdAt, now);
+
+  // 2. 各年の collection を集める。バッチサイズ（1リクエストの年数）を
+  //    エラー時に半減させながら全範囲を取り切る。
+  const collections: ContributionsCollection[] = [];
+  await collectYearsWithFallback(
+    accessToken,
+    username,
+    ranges,
+    MAX_YEARS_PER_REQUEST,
+    collections
+  );
+
+  // periodStart は作成日（YYYY-MM-DD）。リポジトリ別集計の activity_date に使う。
+  return {
+    collections,
+    periodStart: new Date(createdAt).toISOString().split("T")[0],
+  };
+}
+
+/**
+ * アカウント作成日（createdAt）を取得する軽量クエリ。
+ */
+async function fetchAccountCreatedAt(
+  accessToken: string,
+  username: string
+): Promise<string> {
+  const data = await graphqlQuery<{ user: { createdAt: string } }>(
+    accessToken,
+    `query($username: String!) { user(login: $username) { createdAt } }`,
+    { username }
+  );
+  return data.user.createdAt;
+}
+
+/**
+ * 指定した年範囲をまとめて取得する。複雑度エラー等で失敗した場合は、
+ * 1リクエストあたりの年数（chunkYears）を半分にして再帰的に分割取得する。
+ *
+ * collaborators 取得（github.collaborators.ts）と同じ「半分ずつ割る」方式。
+ * 1年単位まで割っても失敗する場合はその年を諦める（全体は止めない）。
+ */
+async function collectYearsWithFallback(
+  accessToken: string,
+  username: string,
+  ranges: YearRange[],
+  chunkYears: number,
+  out: ContributionsCollection[]
+): Promise<void> {
+  if (ranges.length === 0) {
+    return;
+  }
+
+  // 年範囲を chunkYears 件ずつのバッチに分けて順に取得する
+  for (let i = 0; i < ranges.length; i += chunkYears) {
+    const batch = ranges.slice(i, i + chunkYears);
+    try {
+      const collections = await fetchYearBatch(accessToken, username, batch);
+      out.push(...collections);
+    } catch (err) {
+      // これ以上分割できない（1年単位）なら、その年は諦める
+      if (batch.length <= 1) {
+        console.error(
+          `Contributions fetch failed for year ${batch[0]?.year} (skipped):`,
+          err
+        );
+        continue;
+      }
+      // バッチサイズを半分に落として再試行する
+      const nextChunk = Math.ceil(batch.length / 2);
+      await collectYearsWithFallback(
+        accessToken,
+        username,
+        batch,
+        nextChunk,
+        out
+      );
+    }
+  }
+}
+
+/**
+ * 1バッチ分（複数年）の contributionsCollection を取得し、
+ * 年エイリアスから collection 配列を取り出して返す。
+ */
+async function fetchYearBatch(
+  accessToken: string,
+  username: string,
+  batch: YearRange[]
+): Promise<ContributionsCollection[]> {
+  const query = buildAllYearsQuery(batch);
+  const data = await graphqlQuery<AllYearsContributionsData>(
+    accessToken,
+    query,
+    { username }
+  );
+
+  // 各年エイリアス（yXXXX）から collection を取り出す。
+  // 権限等で欠ける年があっても安全に読み飛ばす。
+  const collections: ContributionsCollection[] = [];
+  for (const range of batch) {
+    const collection = data.user[`y${range.year}`] as
+      | ContributionsCollection
+      | undefined;
+    if (collection) {
+      collections.push(collection);
+    }
+  }
+  return collections;
+}
+
+/**
+ * 直近1年の草カレンダー（contributionCalendar）だけを取得する。
+ * 草グラフは直近1年のグリッド表示が仕様なので、全期間にはしない。
+ */
+async function fetchRecentCalendar(
+  accessToken: string,
+  username: string
+): Promise<ContributionsCollection["contributionCalendar"]> {
   // 取得期間を「今から1年前〜現在」に設定
   const now = new Date();
   const oneYearAgo = new Date(now);
@@ -123,7 +324,7 @@ async function fetchContributions(
 
   const data = await graphqlQuery<UserContributionsData>(
     accessToken,
-    CONTRIBUTIONS_QUERY,
+    CALENDAR_QUERY,
     {
       username,
       from: oneYearAgo.toISOString(),
@@ -131,11 +332,7 @@ async function fetchContributions(
     }
   );
 
-  // periodStart は YYYY-MM-DD 形式の日付文字列にして返す
-  return {
-    data,
-    periodStart: oneYearAgo.toISOString().split("T")[0],
-  };
+  return data.user.contributionsCollection.contributionCalendar;
 }
 
 /**
@@ -192,6 +389,94 @@ async function fetchMergedPRs(
   }
 
   return { totalCount, prs: allPRs };
+}
+
+// リポジトリ別内訳の1エントリ（commit/pr/review/issue で共通の形）。
+type RepoEntry = ContributionsCollection["commitContributionsByRepository"][number];
+
+/**
+ * 複数のリポジトリ別内訳配列を、リポジトリ単位で合算する。
+ *
+ * 同じ nameWithOwner のリポジトリは totalCount を足し合わせる。
+ * isFork / owner はリポジトリ単位で保持する（OSS判定 isOwnRepo に必要）。
+ * 単体テスト用に純粋関数として export。
+ */
+export function mergeRepoEntries(lists: RepoEntry[][]): RepoEntry[] {
+  // nameWithOwner をキーに合算する
+  const merged = new Map<string, RepoEntry>();
+
+  for (const list of lists) {
+    for (const entry of list) {
+      const key = entry.repository.nameWithOwner;
+      const existing = merged.get(key);
+      if (existing) {
+        // 同じリポジトリは件数を加算する
+        existing.contributions.totalCount += entry.contributions.totalCount;
+      } else {
+        // 初出はコピーして格納（元データを破壊しないようにする）
+        merged.set(key, {
+          repository: {
+            nameWithOwner: entry.repository.nameWithOwner,
+            owner: { login: entry.repository.owner.login },
+            isFork: entry.repository.isFork,
+          },
+          contributions: { totalCount: entry.contributions.totalCount },
+        });
+      }
+    }
+  }
+
+  return Array.from(merged.values());
+}
+
+/**
+ * 全年分の contributionsCollection を、1つの合算済み collection にまとめる。
+ *
+ * - 総数（totalCommitContributions 等）は全年を単純合算
+ * - リポジトリ別内訳は mergeRepoEntries でリポジトリ単位に合算
+ * - contributionCalendar は引数で渡された「直近1年のカレンダー」をそのまま使う
+ *   （草は全期間にせず直近1年のまま、という仕様分担のため）
+ *
+ * 合算結果は ContributionsCollection 形なので、既存の parseContributionActivities に
+ * そのまま渡して活動レコード化できる。単体テスト用に純粋関数として export。
+ */
+export function aggregateYearCollections(
+  collections: ContributionsCollection[],
+  recentCalendar: ContributionsCollection["contributionCalendar"]
+): ContributionsCollection {
+  // 総数を全年で合算する
+  const totals = collections.reduce(
+    (acc, c) => {
+      acc.commit += c.totalCommitContributions;
+      acc.pr += c.totalPullRequestContributions;
+      acc.review += c.totalPullRequestReviewContributions;
+      acc.issue += c.totalIssueContributions;
+      return acc;
+    },
+    { commit: 0, pr: 0, review: 0, issue: 0 }
+  );
+
+  // リポジトリ別内訳を種別ごとに全年合算する
+  return {
+    totalCommitContributions: totals.commit,
+    totalPullRequestContributions: totals.pr,
+    totalPullRequestReviewContributions: totals.review,
+    totalIssueContributions: totals.issue,
+    // 草カレンダーは直近1年のものをそのまま使う
+    contributionCalendar: recentCalendar,
+    commitContributionsByRepository: mergeRepoEntries(
+      collections.map((c) => c.commitContributionsByRepository)
+    ),
+    pullRequestContributionsByRepository: mergeRepoEntries(
+      collections.map((c) => c.pullRequestContributionsByRepository)
+    ),
+    pullRequestReviewContributionsByRepository: mergeRepoEntries(
+      collections.map((c) => c.pullRequestReviewContributionsByRepository)
+    ),
+    issueContributionsByRepository: mergeRepoEntries(
+      collections.map((c) => c.issueContributionsByRepository)
+    ),
+  };
 }
 
 /**
@@ -339,18 +624,30 @@ export async function fetchAllGitHubData(
   accessToken: string,
   username: string
 ): Promise<FetchedGitHubData> {
-  // コントリビューションとマージ済み PR を並列に取得
-  const [contributionsResult, mergedPRData] = await Promise.all([
-    fetchContributions(accessToken, username),
+  // 全期間の集計データ・直近1年の草カレンダー・マージ済み PR を並列に取得する。
+  // - 全期間の集計: サマリー数値とリポジトリ別内訳（村の建物・OSS判定）に使う
+  // - 草カレンダー: 直近1年のグリッド表示用（全期間にはしない仕様）
+  const [allYearsResult, recentCalendar, mergedPRData] = await Promise.all([
+    fetchAllYearsContributions(accessToken, username),
+    fetchRecentCalendar(accessToken, username),
     fetchMergedPRs(accessToken, username),
   ]);
 
-  const collection = contributionsResult.data.user.contributionsCollection;
+  // 全年の collection を合算して1つの collection にまとめる。
+  // 草カレンダーは直近1年のものを差し込む。
+  const collection = aggregateYearCollections(
+    allYearsResult.collections,
+    recentCalendar
+  );
 
-  // 実際の期間開始日を渡してコントリビューションを活動レコードに変換
+  // 合算済みデータを既存のパース関数に渡して活動レコード化する。
+  // リポジトリ別集計の activity_date には作成日（periodStart）を使う。
+  const aggregatedData: UserContributionsData = {
+    user: { login: username, contributionsCollection: collection },
+  };
   const contributionActivities = parseContributionActivities(
-    contributionsResult.data,
-    contributionsResult.periodStart
+    aggregatedData,
+    allYearsResult.periodStart
   );
 
   // マージ済み PR を活動レコードに変換

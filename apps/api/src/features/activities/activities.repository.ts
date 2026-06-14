@@ -90,6 +90,8 @@ export async function getActivitySummary(userId: string): Promise<{
       COALESCE(SUM(CASE WHEN action_type = 'issue' THEN count ELSE 0 END), 0) AS total_issues
     FROM user_activities
     WHERE user_id = ${userId}
+      -- 草（貢献グラフ）用の日別合計レコードは集計の二重計上になるため除外する
+      AND repository_name != '_daily_total'
   `);
 
   const row = result[0] as unknown as {
@@ -352,6 +354,8 @@ export async function getActivitiesByRepository(
       STRING_AGG(DISTINCT action_type, ',') AS action_types
     FROM user_activities
     WHERE user_id = ${userId}
+      -- 草用の日別合計レコードは実リポジトリではないため除外する
+      AND repository_name != '_daily_total'
     GROUP BY repository_name, is_own_repo
     ORDER BY total_count DESC
   `);
