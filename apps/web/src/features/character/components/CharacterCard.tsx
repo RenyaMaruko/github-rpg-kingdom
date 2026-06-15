@@ -43,18 +43,20 @@ export function CharacterCard({ character }: CharacterCardProps) {
           </div>
           <div
             data-testid="character-job"
-            className="text-[12px] text-muted mt-[4px]"
+            className="mt-[6px] inline-block rounded-md border border-cream-line bg-cream-soft px-[10px] py-[3px] text-base font-bold text-[#876f38]"
           >
             {jobDisplayName}
           </div>
         </div>
       </div>
 
-      {/* キャラクター立ち絵のプレースホルダー（後でアートに差し替え予定） */}
-      <div className="char-portrait w-full aspect-[1/1.08] rounded-lg mt-[6px] mx-0 mb-space-4 bg-[#eef0f2] bg-[repeating-linear-gradient(45deg,#e6e9ec_0_7px,#eef1f4_7px_14px)] border border-[#e2e6ea] grid place-items-center text-[#a7afb8] font-['Outfit',monospace] text-[9.5px] font-semibold tracking-[0.4px] text-center leading-[1.2] p-[4px]">
-        character art
-        <br />
-        (pixel hero)
+      {/* キャラクター立ち絵（職業ごとの画像を枠にフィットさせて表示する） */}
+      <div className="char-portrait w-full aspect-[1/1.08] rounded-lg mt-[6px] mx-0 mb-space-4 bg-[#eef0f2] border border-[#e2e6ea] grid place-items-center overflow-hidden p-[4px]">
+        <img
+          src={`/images/character/${character.job}/default.png`}
+          alt={`${jobDisplayName}のキャラクター`}
+          className="w-full h-full object-contain"
+        />
       </div>
 
       {/* EXP バー（現在値 / 次レベル必要値 と進捗バー） */}
