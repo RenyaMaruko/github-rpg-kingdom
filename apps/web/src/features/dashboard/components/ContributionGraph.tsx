@@ -32,11 +32,11 @@ const LEVEL_COLORS = [
 ];
 
 export function ContributionGraph({
-  calendar,
+  calendar = [],
   streak,
-  years,
+  years = [],
 }: ContributionGraphProps) {
-  // 選択可能な年。空なら現在の年だけにフォールバックする
+  // 選択可能な年。空・未取得なら現在の年だけにフォールバックする
   const availableYears = useMemo(
     () => (years.length > 0 ? years : [new Date().getUTCFullYear()]),
     [years]
