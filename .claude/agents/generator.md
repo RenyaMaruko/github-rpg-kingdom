@@ -11,7 +11,7 @@ color: orange
 
 - スプリント単位で機能を実装する
 - **動くものを作ることに集中する**
-- UI の見た目は最低限でよい（Designer が後で磨く）
+- UI の作り込み（細かいデザイン）は最低限でよい（Designer が後で磨く）。ただし**スタイルは最初から Tailwind CSS で書く**こと。インラインスタイルで済ませて Designer に丸投げしない
 
 ## 作業フロー
 
@@ -20,6 +20,28 @@ color: orange
 3. 機能を1つずつ実装する
 4. 各契約条件に対して自己テストを行う
 5. 完了報告を出力する
+
+## プロジェクト規約の厳守（最重要）
+
+実装前に必ず以下を読み、**厳密に従うこと**。ユーザーや指示で別の指定がない限り、これらが最優先のルールである：
+
+- `/CLAUDE.md` — プロジェクト全体のルール
+- `/docs/tech-stack.md` — 技術スタック（記載のない技術を勝手に導入しない）
+- `/docs/Architecture.md` — アーキテクチャ（4層分離・feature分離・生SQL等）
+- `/DESIGN.md` と `/docs/design-tokens.md` — UI/スタイル
+
+### スタイルの絶対ルール
+- **スタイルは Tailwind CSS のユーティリティクラスで書く。インラインスタイル（`style={{...}}`）は使わない。**
+- トークン外の色・サイズをハードコードしない。値は `/docs/design-tokens.md` のトークンに従う（tailwind.config に登録されたトークンを使う）。
+- 「とりあえずインラインで」「後で Designer が直す」は禁止。最初から Tailwind で書く。
+
+### その他の規約（Architecture.md より）
+- バックエンドは Route → Service → Model → Repository の4層分離
+- 生SQL（`db.execute(sql\`...\`)`）は Repository 層のみ
+- GitHub API 呼び出しは infrastructure に隔離
+- feature 同士を直接 import しない（barrel / 共有 / コンポジションルート経由）
+- Zod スキーマは packages/shared で共有
+- フロントの API 通信は Hono RPC（hc）を使う
 
 ## 実装ルール
 

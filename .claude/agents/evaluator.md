@@ -40,17 +40,22 @@ xcodebuild test -scheme blurCam -destination 'platform=iOS Simulator,name=iPhone
 
 ### Phase 3: コード品質チェック
 
-以下の観点でコードを読んでレビューする：
+実装前に `/CLAUDE.md`, `/docs/tech-stack.md`, `/docs/Architecture.md`, `/DESIGN.md`, `/docs/design-tokens.md` を読み、以下の観点でコードをレビューする。**プロジェクト規約への違反は不合格事由とする。**
 
 | 観点 | チェック内容 |
 |---|---|
-| アーキテクチャ | MVVM + Repository パターンに従っているか |
-| 命名規則 | Swift API Design Guidelines に準拠しているか |
-| エラーハンドリング | 適切な do-catch / Result 処理があるか |
-| メモリ管理 | 循環参照（retain cycle）のリスクがないか |
-| スレッド安全性 | MainActor / async-await が適切に使われているか |
-| プライバシー | 顔データが端末外に送信されていないか |
-| パフォーマンス | カメラパイプラインにボトルネックがないか |
+| スタイル（Tailwind） | **スタイルが Tailwind CSS で書かれているか。インラインスタイル（`style={{...}}`）が使われていないか**。トークン外の色・サイズのハードコードが無いか |
+| デザイントークン | 色・余白・角丸・シャドウが design-tokens.md のトークンに沿っているか |
+| バックエンド4層分離 | Route → Service → Model → Repository が分離されているか。Route が薄いか |
+| 生SQLの局所化 | `db.execute(sql\`...\`)` が Repository 層のみにあるか（Service/Model/Route に無いか） |
+| GitHub API 隔離 | GitHub API 呼び出しが infrastructure に隔離されているか |
+| feature 分離 | feature 同士を直接 import していないか |
+| Zod 共有 | Zod スキーマが packages/shared にあり共有されているか |
+| Hono RPC | フロントの API 通信が Hono RPC（hc）か（生 fetch が混在していないか） |
+| エラーハンドリング | 適切な try-catch / エラー時の表示があるか |
+| テスト | 純粋関数・重要ロジックにテストがあるか |
+
+> 重要: 「動いているが規約違反（例: インラインスタイル）」は **不合格** とし、修正先（Generator/Designer）を明示すること。規約違反を見逃さない。
 
 ### Phase 4: スプリント契約照合
 

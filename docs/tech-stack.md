@@ -17,7 +17,7 @@ Vite(SPA) + React + Hono を、**Zod と Hono RPC で型を貫通させた**、T
 | コンポーネント設計 | Bulletproof React（feature-based） |
 | サーバー状態 | TanStack Query |
 | クライアント状態 | Zustand |
-| スタイル | Tailwind CSS |
+| スタイル | Tailwind CSS（インラインスタイル `style={{}}` は使わない。値はデザイントークンに従う） |
 | UIコンポーネント | shadcn/ui |
 | フォーム / 検証 | React Hook Form + Zod |
 
