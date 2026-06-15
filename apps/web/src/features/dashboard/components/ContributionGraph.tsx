@@ -69,55 +69,16 @@ export function ContributionGraph({
   return (
     <div
       data-testid="contribution-graph"
-      style={{
-        backgroundColor: "#ffffff",
-        border: "1px solid #e9ebee",
-        borderRadius: "14px",
-        padding: "18px",
-        boxShadow:
-          "0 1px 2px rgba(28,40,52,.05), 0 6px 20px rgba(28,40,52,.05)",
-      }}
+      className="bg-card border border-line rounded-card p-space-7 shadow-card"
     >
       {/* ヘッダー: タイトル・年の合計・連続記録 */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "12px",
-          gap: "10px",
-          flexWrap: "wrap",
-        }}
-      >
-        <span
-          style={{
-            fontSize: "13px",
-            fontWeight: 700,
-            color: "#4a5663",
-            letterSpacing: "0.3px",
-            whiteSpace: "nowrap",
-          }}
-        >
+      <div className="flex justify-between items-center mb-space-4 gap-[10px] flex-wrap">
+        <span className="text-base font-bold text-ink-soft tracking-[0.3px] whitespace-nowrap">
           {"貢献グラフ"}
         </span>
-        <span
-          style={{
-            color: "#e2883a",
-            fontWeight: 700,
-            fontSize: "13px",
-            display: "flex",
-            alignItems: "center",
-            gap: "5px",
-            whiteSpace: "nowrap",
-          }}
-        >
+        <span className="text-flame font-bold text-base flex items-center gap-[5px] whitespace-nowrap">
           {"🔥"} {"連続記録"}{" "}
-          <span
-            style={{
-              fontFamily: "'Outfit', 'Noto Sans JP', sans-serif",
-              fontFeatureSettings: '"tnum"',
-            }}
-          >
+          <span className="font-num [font-feature-settings:'tnum']">
             {streak}
           </span>{" "}
           {"日！"}
@@ -128,19 +89,7 @@ export function ContributionGraph({
           data-testid="contribution-year-selector"
           value={activeYear}
           onChange={(e) => setSelectedYear(Number(e.target.value))}
-          style={{
-            marginLeft: "auto",
-            fontFamily: "'Outfit', 'Noto Sans JP', sans-serif",
-            fontFeatureSettings: '"tnum"',
-            fontSize: "12px",
-            fontWeight: 700,
-            color: "#4a5663",
-            padding: "5px 10px",
-            borderRadius: "9px",
-            border: "1px solid #e3d3a8",
-            background: "#f7f1e3",
-            cursor: "pointer",
-          }}
+          className="ml-auto font-num [font-feature-settings:'tnum'] text-[12px] font-bold text-ink-soft py-[5px] px-[10px] rounded-md border border-cream-line bg-cream-soft cursor-pointer"
         >
           {availableYears.map((year) => (
             <option key={year} value={year}>
@@ -151,26 +100,12 @@ export function ContributionGraph({
       </div>
 
       {/* グラフ本体（1年フルの貢献グリッド） */}
-      <div
-        style={{
-          display: "flex",
-          gap: "14px",
-          alignItems: "flex-start",
-        }}
-      >
+      <div className="flex gap-space-5 items-start">
         {/* スクロール領域: 1年フルは横長になるので狭い画面では横スクロールする */}
-        <div className="contrib-scroll contrib-year" style={{ flex: 1, minWidth: 0 }}>
+        <div className="contrib-scroll contrib-year flex-1 min-w-0">
           <div className="contrib-year-inner">
             {/* 月ラベル */}
-            <div
-              style={{
-                display: "flex",
-                fontSize: "10.5px",
-                color: "#919ba6",
-                marginLeft: "30px",
-                gap: "0",
-              }}
-            >
+            <div className="flex text-xs text-muted ml-[30px] gap-0">
               {monthLabels.map((m, i) => (
                 <span
                   key={`m-${i}`}
@@ -191,24 +126,9 @@ export function ContributionGraph({
             </div>
 
             {/* 曜日ラベル + セルグリッド */}
-            <div
-              style={{
-                display: "flex",
-                gap: "9px",
-                marginTop: "5px",
-              }}
-            >
+            <div className="flex gap-space-3 mt-[5px]">
               {/* 曜日ラベル（Mon / Wed / Fri） */}
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "space-between",
-                  fontSize: "10px",
-                  color: "#919ba6",
-                  padding: "13px 0",
-                }}
-              >
+              <div className="flex flex-col justify-between text-[10px] text-muted py-[13px]">
                 <span>Mon</span>
                 <span>Wed</span>
                 <span>Fri</span>
@@ -216,14 +136,10 @@ export function ContributionGraph({
 
               {/* セルのグリッド（列=週・行=曜日） */}
               <div
+                className="grid grid-flow-col grid-rows-[repeat(7,1fr)] gap-space-1 flex-1 min-w-0"
+                // 列数は週数に応じて動的に変わるため、テンプレートのみインラインで指定する
                 style={{
-                  display: "grid",
-                  gridAutoFlow: "column",
-                  gridTemplateRows: "repeat(7, 1fr)",
                   gridTemplateColumns: `repeat(${weekCount}, 1fr)`,
-                  gap: "3px",
-                  flex: 1,
-                  minWidth: 0,
                 }}
               >
                 {cells.map((cell, i) => (
@@ -234,15 +150,13 @@ export function ContributionGraph({
                         ? `${cell.date}: ${cell.count} contributions`
                         : undefined
                     }
+                    className="block w-full aspect-square rounded-xs"
+                    // セルの色は活動量レベルに応じて動的に決まるため背景のみインライン指定する
                     style={{
-                      width: "100%",
-                      aspectRatio: "1",
-                      borderRadius: "2.5px",
                       // 対象年外の埋めセルは透明にして年の枠を視覚的に保つ
                       background: cell.inYear
                         ? LEVEL_COLORS[getLevel(cell.count)]
                         : "transparent",
-                      display: "block",
                     }}
                   />
                 ))}
@@ -250,45 +164,22 @@ export function ContributionGraph({
             </div>
 
             {/* フッター: 年の合計と凡例（Less □□□□□ More） */}
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginTop: "10px",
-                marginLeft: "30px",
-                fontSize: "10.5px",
-                color: "#919ba6",
-                gap: "10px",
-                flexWrap: "wrap",
-              }}
-            >
+            <div className="flex justify-between items-center mt-[10px] ml-[30px] text-xs text-muted gap-[10px] flex-wrap">
               <span>
                 {activeYear}
                 {"年の貢献"}{" "}
-                <span
-                  style={{
-                    fontFamily: "'Outfit', 'Noto Sans JP', sans-serif",
-                    fontFeatureSettings: '"tnum"',
-                    fontWeight: 700,
-                    color: "#4a5663",
-                  }}
-                >
+                <span className="font-num [font-feature-settings:'tnum'] font-bold text-ink-soft">
                   {yearTotal}
                 </span>
               </span>
-              <span style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+              <span className="flex items-center gap-[4px]">
                 Less
                 {LEVEL_COLORS.map((color, i) => (
                   <i
                     key={`legend-${i}`}
-                    style={{
-                      width: "10px",
-                      height: "10px",
-                      borderRadius: "2.5px",
-                      background: color,
-                      display: "inline-block",
-                    }}
+                    className="inline-block w-[10px] h-[10px] rounded-xs"
+                    // 凡例の色はレベル定義（LEVEL_COLORS）から動的に取るため背景のみインライン指定する
+                    style={{ background: color }}
                   />
                 ))}
                 More

@@ -114,33 +114,13 @@ export function Sidebar({
     <aside className="sidebar">
       {/* ブランド（ロゴ + サービス名） */}
       <div className="sidebar-brand">
-        <span
-          style={{
-            width: "38px",
-            height: "38px",
-            borderRadius: "10px",
-            background: "linear-gradient(160deg, #3d4f60, #26323e)",
-            display: "grid",
-            placeItems: "center",
-            border: "1px solid #4a5d6e",
-            flexShrink: 0,
-          }}
-        >
+        <span className="w-[38px] h-[38px] rounded-[10px] bg-[linear-gradient(160deg,#3d4f60,#26323e)] grid place-items-center border border-[#4a5d6e] flex-shrink-0">
           <svg viewBox="0 0 24 24" fill="#e9d9a6" width="22" height="22">
             <path d="M5 21V9l7-5 7 5v12h-5v-6h-4v6H5z" />
             <path d="M12 2l1.2 2.2L12 5l-1.2-.8L12 2z" />
           </svg>
         </span>
-        <b
-          className="sidebar-brand-text"
-          style={{
-            color: "#fff",
-            fontWeight: 700,
-            fontSize: "15px",
-            lineHeight: 1.2,
-            letterSpacing: "0.2px",
-          }}
-        >
+        <b className="sidebar-brand-text text-white font-bold text-lg leading-[1.2] tracking-[0.2px]">
           GitHub
           <br />
           RPG Kingdom
@@ -168,7 +148,7 @@ export function Sidebar({
                 strokeLinejoin="round"
                 width="18"
                 height="18"
-                style={{ flexShrink: 0 }}
+                className="flex-shrink-0"
               >
                 <path d={item.path} />
               </svg>
@@ -184,43 +164,22 @@ export function Sidebar({
       {/* ユーザー情報（クリックでログアウト） */}
       {user && (
         <div className="sidebar-user" onClick={onLogout} title="Logout">
-          <span
-            style={{
-              width: "36px",
-              height: "36px",
-              borderRadius: "50%",
-              overflow: "hidden",
-              flexShrink: 0,
-              border: "2px solid #54667a",
-            }}
-          >
+          <span className="w-9 h-9 rounded-full overflow-hidden flex-shrink-0 border-2 border-[#54667a]">
             <img
               src={user.avatarUrl}
               alt={user.username}
               data-testid={isDrawer ? undefined : "user-avatar"}
-              style={{ width: "100%", height: "100%" }}
+              className="w-full h-full"
             />
           </span>
           <div className="sidebar-user-meta">
             <div
               data-testid={isDrawer ? undefined : "user-username"}
-              style={{
-                fontSize: "13px",
-                color: "#e6edf3",
-                fontWeight: 700,
-                lineHeight: 1.2,
-              }}
+              className="text-base text-sidebar-text-active font-bold leading-[1.2]"
             >
               {user.username}
             </div>
-            <div
-              style={{
-                fontSize: "11px",
-                color: "#8b97a3",
-                fontFamily: "'Outfit', 'Noto Sans JP', sans-serif",
-                fontFeatureSettings: '"tnum"',
-              }}
-            >
+            <div className="text-sm text-[#8b97a3] font-num [font-feature-settings:'tnum']">
               Lv. {characterLevel ?? "?"}
             </div>
           </div>

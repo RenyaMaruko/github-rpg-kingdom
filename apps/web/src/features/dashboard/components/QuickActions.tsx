@@ -8,155 +8,42 @@ export function QuickActions() {
   return (
     <div
       data-testid="quick-actions"
-      style={{
-        backgroundColor: "#ffffff",
-        border: "1px solid #e9ebee",
-        borderRadius: "14px",
-        padding: "18px",
-        boxShadow:
-          "0 1px 2px rgba(28,40,52,.05), 0 6px 20px rgba(28,40,52,.05)",
-      }}
+      className="bg-card border border-line rounded-card p-space-7 shadow-card"
     >
-      <div
-        style={{
-          fontSize: "13px",
-          fontWeight: 700,
-          color: "#4a5663",
-          letterSpacing: "0.3px",
-          marginBottom: "12px",
-        }}
-      >
+      <div className="text-base font-bold text-ink-soft tracking-[0.3px] mb-space-4">
         {"\u30AF\u30A4\u30C3\u30AF\u30A2\u30AF\u30B7\u30E7\u30F3"}
       </div>
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          gap: "12px",
-        }}
-      >
+      <div className="flex flex-col gap-space-4">
         {/* クエストカード */}
         <div
-          className="quick-banner"
-          style={{
-            position: "relative",
-            borderRadius: "11px",
-            overflow: "hidden",
-            height: "100px",
-            border: "1px solid #e9ebee",
-            cursor: "pointer",
-            display: "flex",
-            alignItems: "flex-end",
-          }}
+          className="quick-banner relative rounded-lg overflow-hidden h-[100px] border border-line cursor-pointer flex items-end"
           onClick={() => {}}
         >
           {/* 背景プレースホルダー */}
-          <span
-            style={{
-              position: "absolute",
-              inset: 0,
-              backgroundColor: "#eef0f2",
-              backgroundImage:
-                "repeating-linear-gradient(45deg, #e6e9ec 0 7px, #eef1f4 7px 14px)",
-              display: "grid",
-              placeItems: "center",
-              color: "#a7afb8",
-              fontFamily: "'Outfit', monospace",
-              fontSize: "9.5px",
-              fontWeight: 600,
-              letterSpacing: "0.4px",
-            }}
-          >
+          <span className="absolute inset-0 bg-[#eef0f2] bg-[repeating-linear-gradient(45deg,#e6e9ec_0_7px,#eef1f4_7px_14px)] grid place-items-center text-[#a7afb8] font-['Outfit',monospace] text-[9.5px] font-semibold tracking-[0.4px]">
             quest banner art
           </span>
           {/* グラデーションのオーバーレイ */}
-          <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              background:
-                "linear-gradient(to top, rgba(20,30,25,.55), rgba(20,30,25,0) 60%)",
-              zIndex: 1,
-            }}
-          />
+          <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(20,30,25,.55),rgba(20,30,25,0)_60%)] z-[1]" />
           {/* ラベル */}
-          <span
-            style={{
-              position: "relative",
-              zIndex: 2,
-              color: "#fff",
-              fontWeight: 700,
-              fontSize: "14px",
-              padding: "11px 14px",
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              textShadow: "0 1px 3px rgba(0,0,0,.5)",
-            }}
-          >
+          <span className="relative z-[2] text-white font-bold text-md py-[11px] px-space-5 flex items-center gap-2 [text-shadow:0_1px_3px_rgba(0,0,0,.5)]">
             {"\uD83D\uDCDC"} {"\u30AF\u30A8\u30B9\u30C8\u4E00\u89A7"}
           </span>
         </div>
 
         {/* 村カード */}
         <div
-          className="quick-banner"
-          style={{
-            position: "relative",
-            borderRadius: "11px",
-            overflow: "hidden",
-            height: "100px",
-            border: "1px solid #e9ebee",
-            cursor: "pointer",
-            display: "flex",
-            alignItems: "flex-end",
-          }}
+          className="quick-banner relative rounded-lg overflow-hidden h-[100px] border border-line cursor-pointer flex items-end"
           onClick={() => {}}
         >
           {/* 背景プレースホルダー（緑がかった色） */}
-          <span
-            style={{
-              position: "absolute",
-              inset: 0,
-              backgroundColor: "#e9efe9",
-              backgroundImage:
-                "repeating-linear-gradient(45deg, #dfe9df 0 7px, #e9efe9 7px 14px)",
-              display: "grid",
-              placeItems: "center",
-              color: "#90a193",
-              fontFamily: "'Outfit', monospace",
-              fontSize: "9.5px",
-              fontWeight: 600,
-              letterSpacing: "0.4px",
-            }}
-          >
+          <span className="absolute inset-0 bg-[#e9efe9] bg-[repeating-linear-gradient(45deg,#dfe9df_0_7px,#e9efe9_7px_14px)] grid place-items-center text-[#90a193] font-['Outfit',monospace] text-[9.5px] font-semibold tracking-[0.4px]">
             village banner art
           </span>
           {/* グラデーションのオーバーレイ */}
-          <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              background:
-                "linear-gradient(to top, rgba(20,30,25,.55), rgba(20,30,25,0) 60%)",
-              zIndex: 1,
-            }}
-          />
+          <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(20,30,25,.55),rgba(20,30,25,0)_60%)] z-[1]" />
           {/* ラベル */}
-          <span
-            style={{
-              position: "relative",
-              zIndex: 2,
-              color: "#fff",
-              fontWeight: 700,
-              fontSize: "14px",
-              padding: "11px 14px",
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              textShadow: "0 1px 3px rgba(0,0,0,.5)",
-            }}
-          >
+          <span className="relative z-[2] text-white font-bold text-md py-[11px] px-space-5 flex items-center gap-2 [text-shadow:0_1px_3px_rgba(0,0,0,.5)]">
             {"\uD83C\uDFE8"} {"\u6751\u306E\u69D8\u5B50\u3092\u898B\u308B"}
           </span>
         </div>

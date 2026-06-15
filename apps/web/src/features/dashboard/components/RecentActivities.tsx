@@ -51,39 +51,17 @@ export function RecentActivities({ activities }: RecentActivitiesProps) {
   return (
     <div
       data-testid="recent-activities"
-      style={{
-        backgroundColor: "#ffffff",
-        border: "1px solid #e9ebee",
-        borderRadius: "14px",
-        padding: "18px",
-        boxShadow:
-          "0 1px 2px rgba(28,40,52,.05), 0 6px 20px rgba(28,40,52,.05)",
-        minWidth: 0,
-      }}
+      className="bg-card border border-line rounded-card p-space-7 shadow-card min-w-0"
     >
       {/* カードタイトル */}
-      <div
-        style={{
-          fontSize: "13px",
-          fontWeight: 700,
-          color: "#4a5663",
-          letterSpacing: "0.3px",
-          marginBottom: "12px",
-        }}
-      >
+      <div className="text-base font-bold text-ink-soft tracking-[0.3px] mb-space-4">
         最近の活動
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column" }}>
+      <div className="flex flex-col">
         {/* 活動が無い場合の空表示 */}
         {activities.length === 0 && (
-          <div
-            style={{
-              color: "#919ba6",
-              fontSize: "13px",
-              padding: "9px 0",
-            }}
-          >
+          <div className="text-muted text-base py-space-3">
             活動データがありません
           </div>
         )}
@@ -92,43 +70,20 @@ export function RecentActivities({ activities }: RecentActivitiesProps) {
         {visibleActivities.map((activity, i) => (
           <div
             key={i}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "11px",
-              padding: "9px 0",
-              borderBottom:
-                i < visibleActivities.length - 1
-                  ? "1px dashed #e9ebee"
-                  : "none",
-              fontSize: "13px",
-            }}
+            className={`flex items-center gap-[11px] py-space-3 text-base ${
+              i < visibleActivities.length - 1
+                ? "border-b border-dashed border-line"
+                : ""
+            }`}
           >
             {/* 先頭のドット印 */}
-            <span
-              style={{
-                width: "15px",
-                height: "15px",
-                flexShrink: 0,
-                color: "#3a9d52",
-                fontSize: "15px",
-                lineHeight: 1,
-                textAlign: "center",
-              }}
-            >
+            <span className="w-[15px] h-[15px] flex-shrink-0 text-green text-[15px] leading-none text-center">
               ●
             </span>
 
             {/* 活動内容のテキスト（バックエンドで整形済みの title） */}
             <span
-              style={{
-                color: "#4a5663",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-                flex: 1,
-                minWidth: 0,
-              }}
+              className="text-ink-soft overflow-hidden text-ellipsis whitespace-nowrap flex-1 min-w-0"
               title={activity.title}
             >
               {activity.title}
@@ -136,32 +91,13 @@ export function RecentActivities({ activities }: RecentActivitiesProps) {
 
             {/* 獲得EXP（0 のイベントは表示しない） */}
             {activity.exp > 0 && (
-              <span
-                style={{
-                  marginLeft: "auto",
-                  color: "#3a9d52",
-                  fontWeight: 700,
-                  fontSize: "12px",
-                  whiteSpace: "nowrap",
-                  fontFamily: "'Outfit', 'Noto Sans JP', sans-serif",
-                  fontFeatureSettings: '"tnum"',
-                }}
-              >
+              <span className="ml-auto text-green font-bold text-[12px] whitespace-nowrap font-num [font-feature-settings:'tnum']">
                 +{activity.exp} EXP
               </span>
             )}
 
             {/* 経過時間 */}
-            <span
-              style={{
-                color: "#919ba6",
-                fontSize: "11px",
-                width: "52px",
-                textAlign: "right",
-                whiteSpace: "nowrap",
-                flexShrink: 0,
-              }}
-            >
+            <span className="text-muted text-sm w-[52px] text-right whitespace-nowrap flex-shrink-0">
               {formatRelativeTime(activity.occurred_at)}
             </span>
           </div>
@@ -174,28 +110,7 @@ export function RecentActivities({ activities }: RecentActivitiesProps) {
           type="button"
           data-testid="recent-toggle"
           onClick={() => setExpanded((v) => !v)}
-          style={{
-            marginTop: "12px",
-            width: "100%",
-            border: "1px solid #e3d3a8",
-            backgroundColor: "#ffffff",
-            color: "#8a7338",
-            fontSize: "12px",
-            fontWeight: 700,
-            padding: "9px",
-            borderRadius: "9px",
-            cursor: "pointer",
-            fontFamily: "'Noto Sans JP', system-ui, sans-serif",
-            transition: "background-color 0.15s ease",
-          }}
-          onMouseEnter={(e) => {
-            (e.currentTarget as HTMLButtonElement).style.backgroundColor =
-              "#f7f1e3";
-          }}
-          onMouseLeave={(e) => {
-            (e.currentTarget as HTMLButtonElement).style.backgroundColor =
-              "#ffffff";
-          }}
+          className="mt-space-4 w-full border border-cream-line bg-card text-[#8a7338] text-[12px] font-bold p-space-3 rounded-md cursor-pointer font-sans transition-colors duration-fast hover:bg-cream-soft"
         >
           {expanded ? "閉じる" : `もっと見る（${activities.length}件）`}
         </button>

@@ -83,20 +83,8 @@ export function DashboardPage() {
   // 認証情報の読み込み中
   if (isAuthLoading) {
     return (
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          minHeight: "100vh",
-          backgroundColor: "#eceef0",
-          fontFamily: "'Noto Sans JP', system-ui, sans-serif",
-        }}
-      >
-        <p
-          data-testid="dashboard-loading"
-          style={{ color: "#4a5663", fontSize: "14px" }}
-        >
+      <div className="flex items-center justify-center min-h-screen bg-bg font-sans">
+        <p data-testid="dashboard-loading" className="text-ink-soft text-md">
           Loading...
         </p>
       </div>
@@ -120,14 +108,7 @@ export function DashboardPage() {
   });
 
   return (
-    <div
-      className="app-shell"
-      style={{
-        fontFamily: "'Noto Sans JP', system-ui, sans-serif",
-        WebkitFontSmoothing: "antialiased",
-        lineHeight: 1.45,
-      }}
-    >
+    <div className="app-shell font-sans antialiased leading-[1.45]">
           {/* サイドバー（デスクトップ 1025px以上） */}
           <Sidebar
             user={user}
@@ -168,64 +149,17 @@ export function DashboardPage() {
             {showSyncingState && (
               <div
                 data-testid="sync-loading"
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  minHeight: "60vh",
-                }}
+                className="flex flex-col items-center justify-center min-h-[60vh]"
               >
-                <div
-                  style={{
-                    backgroundColor: "#ffffff",
-                    border: "1px solid #e9ebee",
-                    borderRadius: "14px",
-                    padding: "40px",
-                    boxShadow:
-                      "0 1px 2px rgba(28,40,52,.05), 0 6px 20px rgba(28,40,52,.05)",
-                    textAlign: "center",
-                    maxWidth: "460px",
-                    width: "100%",
-                  }}
-                >
-                  <div
-                    style={{
-                      width: "48px",
-                      height: "48px",
-                      border: "4px solid #e9ebee",
-                      borderTop: "4px solid #b89a5e",
-                      borderRadius: "50%",
-                      margin: "0 auto 20px",
-                      animation: "spin 1s linear infinite",
-                    }}
-                  />
-                  <h2
-                    style={{
-                      fontSize: "18px",
-                      fontWeight: 700,
-                      color: "#2c3744",
-                      margin: "0 0 8px 0",
-                    }}
-                  >
+                <div className="bg-card border border-line rounded-card p-10 shadow-card text-center max-w-[460px] w-full">
+                  <div className="w-12 h-12 border-4 border-line border-t-cream rounded-full mx-auto mb-5 animate-spin" />
+                  <h2 className="text-xl font-bold text-ink mt-0 mx-0 mb-2">
                     {"\u30C7\u30FC\u30BF\u3092\u53D6\u5F97\u4E2D..."}
                   </h2>
-                  <p
-                    style={{
-                      fontSize: "13px",
-                      color: "#4a5663",
-                      margin: 0,
-                    }}
-                  >
+                  <p className="text-base text-ink-soft m-0">
                     {"\u0047\u0069\u0074\u0048\u0075\u0062\u306E\u6D3B\u52D5\u30C7\u30FC\u30BF\u3092\u53D6\u5F97\u3057\u3066\u3044\u307E\u3059\u3002\u5C11\u3005\u304A\u5F85\u3061\u304F\u3060\u3055\u3044..."}
                   </p>
                 </div>
-                <style>{`
-                  @keyframes spin {
-                    0% { transform: rotate(0deg); }
-                    100% { transform: rotate(360deg); }
-                  }
-                `}</style>
               </div>
             )}
 
@@ -233,59 +167,18 @@ export function DashboardPage() {
             {showErrorState && (
               <div
                 data-testid="sync-error"
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  minHeight: "60vh",
-                }}
+                className="flex flex-col items-center justify-center min-h-[60vh]"
               >
-                <div
-                  style={{
-                    backgroundColor: "#ffffff",
-                    border: "1px solid #e9ebee",
-                    borderRadius: "14px",
-                    padding: "40px",
-                    boxShadow:
-                      "0 1px 2px rgba(28,40,52,.05), 0 6px 20px rgba(28,40,52,.05)",
-                    textAlign: "center",
-                    maxWidth: "460px",
-                    width: "100%",
-                  }}
-                >
-                  <div
-                    style={{
-                      width: "48px",
-                      height: "48px",
-                      borderRadius: "50%",
-                      backgroundColor: "#fef2f2",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      margin: "0 auto 20px",
-                      fontSize: "24px",
-                    }}
-                  >
+                <div className="bg-card border border-line rounded-card p-10 shadow-card text-center max-w-[460px] w-full">
+                  <div className="w-12 h-12 rounded-full bg-[#fef2f2] flex items-center justify-center mx-auto mb-5 text-[24px]">
                     !
                   </div>
-                  <h2
-                    style={{
-                      fontSize: "18px",
-                      fontWeight: 700,
-                      color: "#2c3744",
-                      margin: "0 0 8px 0",
-                    }}
-                  >
+                  <h2 className="text-xl font-bold text-ink mt-0 mx-0 mb-2">
                     {"\u30A8\u30E9\u30FC\u304C\u767A\u751F\u3057\u307E\u3057\u305F"}
                   </h2>
                   <p
                     data-testid="sync-error-message"
-                    style={{
-                      fontSize: "13px",
-                      color: "#e0556b",
-                      margin: "0 0 20px 0",
-                    }}
+                    className="text-base text-stat-hp mt-0 mx-0 mb-5"
                   >
                     {errorMessage ||
                       "\u30C7\u30FC\u30BF\u53D6\u5F97\u4E2D\u306B\u4E88\u671F\u305B\u306C\u30A8\u30E9\u30FC\u304C\u767A\u751F\u3057\u307E\u3057\u305F\u3002"}
@@ -293,17 +186,7 @@ export function DashboardPage() {
                   <button
                     onClick={retry}
                     data-testid="sync-retry-button"
-                    style={{
-                      backgroundColor: "#f7f1e3",
-                      border: "1px solid #e3d3a8",
-                      borderRadius: "9px",
-                      padding: "10px 24px",
-                      fontSize: "13px",
-                      fontWeight: 700,
-                      color: "#876f38",
-                      cursor: "pointer",
-                      fontFamily: "'Noto Sans JP', system-ui, sans-serif",
-                    }}
+                    className="bg-cream-soft border border-cream-line rounded-md py-2.5 px-6 text-base font-bold text-[#876f38] cursor-pointer font-sans"
                   >
                     {"\u30EA\u30C8\u30E9\u30A4"}
                   </button>
@@ -315,34 +198,12 @@ export function DashboardPage() {
             {showDataLoading && !showSyncingState && !showErrorState && (
               <div
                 data-testid="dashboard-loading"
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  minHeight: "60vh",
-                }}
+                className="flex flex-col items-center justify-center min-h-[60vh]"
               >
-                <div
-                  style={{
-                    width: "48px",
-                    height: "48px",
-                    border: "4px solid #e9ebee",
-                    borderTop: "4px solid #b89a5e",
-                    borderRadius: "50%",
-                    margin: "0 auto 20px",
-                    animation: "spin 1s linear infinite",
-                  }}
-                />
-                <p style={{ color: "#4a5663", fontSize: "14px" }}>
+                <div className="w-12 h-12 border-4 border-line border-t-cream rounded-full mx-auto mb-5 animate-spin" />
+                <p className="text-ink-soft text-md">
                   {"\u30C0\u30C3\u30B7\u30E5\u30DC\u30FC\u30C9\u30C7\u30FC\u30BF\u3092\u8AAD\u307F\u8FBC\u307F\u4E2D..."}
                 </p>
-                <style>{`
-                  @keyframes spin {
-                    0% { transform: rotate(0deg); }
-                    100% { transform: rotate(360deg); }
-                  }
-                `}</style>
               </div>
             )}
 
@@ -353,49 +214,20 @@ export function DashboardPage() {
                 <div className="dash-head">
                   <h1
                     data-testid="dashboard-title"
-                    style={{
-                      fontSize: "23px",
-                      fontWeight: 900,
-                      letterSpacing: "0.3px",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "9px",
-                      margin: 0,
-                      color: "#2c3744",
-                    }}
+                    className="text-2xl font-black tracking-[0.3px] flex items-center gap-space-3 m-0 text-ink"
                   >
-                    <span style={{ color: "#3a9d52", fontSize: "19px" }}>
+                    <span className="text-green text-[19px]">
                       {"\uD83C\uDF43"}
                     </span>
                     {"\u30C0\u30C3\u30B7\u30E5\u30DC\u30FC\u30C9"}
                   </h1>
-                  <div
-                    style={{
-                      color: "#919ba6",
-                      fontSize: "13px",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "6px",
-                    }}
-                  >
+                  <div className="text-muted text-base flex items-center gap-space-2">
                     {"\u2600\uFE0F"} {"\u4ECA\u65E5\u3082\u7D20\u6674\u3089\u3057\u3044\u5192\u967A\u3060\u3063\u305F\uFF01"}
                   </div>
                   <div className="dash-head-right">
-                    <div
-                      style={{
-                        color: "#919ba6",
-                        fontSize: "12px",
-                      }}
-                    >
+                    <div className="text-muted text-[12px]">
                       {"\u6700\u7D42\u66F4\u65B0:"}{" "}
-                      <b
-                        style={{
-                          color: "#4a5663",
-                          fontWeight: 500,
-                          fontFamily: "'Outfit', 'Noto Sans JP', sans-serif",
-                          fontFeatureSettings: '"tnum"',
-                        }}
-                      >
+                      <b className="text-ink-soft font-medium font-num [font-feature-settings:'tnum']">
                         {lastUpdated}
                       </b>
                     </div>
@@ -406,29 +238,7 @@ export function DashboardPage() {
                     <button
                       onClick={handleRefresh}
                       data-testid="refresh-button"
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "7px",
-                        border: "1px solid #e3d3a8",
-                        backgroundColor: "#f7f1e3",
-                        color: "#876f38",
-                        fontSize: "13px",
-                        fontWeight: 700,
-                        padding: "7px 14px",
-                        borderRadius: "9px",
-                        cursor: "pointer",
-                        fontFamily: "'Noto Sans JP', system-ui, sans-serif",
-                        transition: "background-color 0.15s ease",
-                      }}
-                      onMouseEnter={(e) => {
-                        (e.target as HTMLButtonElement).style.backgroundColor =
-                          "#f1e8d2";
-                      }}
-                      onMouseLeave={(e) => {
-                        (e.target as HTMLButtonElement).style.backgroundColor =
-                          "#f7f1e3";
-                      }}
+                      className="inline-flex items-center gap-[7px] border border-cream-line bg-cream-soft text-[#876f38] text-base font-bold py-[7px] px-space-5 rounded-md cursor-pointer font-sans transition-colors duration-fast hover:bg-[#f1e8d2]"
                     >
                       <svg
                         viewBox="0 0 24 24"
@@ -438,12 +248,9 @@ export function DashboardPage() {
                         strokeLinecap="round"
                         width="14"
                         height="14"
-                        style={{
-                          transition: "transform 0.6s ease",
-                          transform: isRefreshing
-                            ? "rotate(360deg)"
-                            : "none",
-                        }}
+                        className={`transition-transform duration-slow ${
+                          isRefreshing ? "rotate-[360deg]" : "rotate-0"
+                        }`}
                       >
                         <path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5" />
                       </svg>
@@ -459,19 +266,7 @@ export function DashboardPage() {
 
                   {/* キャラクターデータが無い場合はプレースホルダーを表示する */}
                   {!character && !charError && (
-                    <div
-                      style={{
-                        backgroundColor: "#ffffff",
-                        border: "1px solid #e9ebee",
-                        borderRadius: "14px",
-                        boxShadow:
-                          "0 1px 2px rgba(28,40,52,.05), 0 6px 20px rgba(28,40,52,.05)",
-                        color: "#919ba6",
-                        fontSize: "13px",
-                        textAlign: "center",
-                        padding: "40px 18px",
-                      }}
-                    >
+                    <div className="bg-card border border-line rounded-card shadow-card text-muted text-base text-center py-10 px-space-7">
                       {"\u30AD\u30E3\u30E9\u30AF\u30BF\u30FC\u30C7\u30FC\u30BF\u306A\u3057"}
                     </div>
                   )}
@@ -480,17 +275,7 @@ export function DashboardPage() {
                   {charError && (
                     <div
                       data-testid="character-error"
-                      style={{
-                        backgroundColor: "#ffffff",
-                        border: "1px solid #e9ebee",
-                        borderRadius: "14px",
-                        boxShadow:
-                          "0 1px 2px rgba(28,40,52,.05), 0 6px 20px rgba(28,40,52,.05)",
-                        color: "#e0556b",
-                        fontSize: "13px",
-                        textAlign: "center",
-                        padding: "40px 18px",
-                      }}
+                      className="bg-card border border-line rounded-card shadow-card text-stat-hp text-base text-center py-10 px-space-7"
                     >
                       {"\u30AD\u30E3\u30E9\u30AF\u30BF\u30FC\u30C7\u30FC\u30BF\u306E\u8AAD\u307F\u8FBC\u307F\u306B\u5931\u6557\u3057\u307E\u3057\u305F"}
                     </div>

@@ -24,55 +24,26 @@ export function CharacterCard({ character }: CharacterCardProps) {
   return (
     <div
       data-testid="character-card"
-      style={{
-        backgroundColor: "#ffffff",
-        border: "1px solid #e9ebee",
-        borderRadius: "14px",
-        padding: "18px",
-        boxShadow:
-          "0 1px 2px rgba(28,40,52,.05), 0 6px 20px rgba(28,40,52,.05)",
-        display: "flex",
-        flexDirection: "column",
-        minWidth: 0,
-      }}
+      className="bg-card border border-line rounded-card p-space-7 shadow-card flex flex-col min-w-0"
     >
       {/* ヘッダー: カードタイトルとレベルを左右に配置 */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-        <span
-          style={{
-            fontSize: "13px",
-            fontWeight: 700,
-            color: "#4a5663",
-            letterSpacing: "0.3px",
-          }}
-        >
+      <div className="flex justify-between items-start">
+        <span className="text-base font-bold text-ink-soft tracking-[0.3px]">
           {"\u30AD\u30E3\u30E9\u30AF\u30BF\u30FC"}
         </span>
-        <div style={{ textAlign: "right" }}>
+        <div className="text-right">
           <div
             data-testid="character-level"
-            style={{
-              fontFamily: "'Outfit', 'Noto Sans JP', sans-serif",
-              fontFeatureSettings: '"tnum"',
-              fontSize: "34px",
-              fontWeight: 900,
-              lineHeight: 1,
-              letterSpacing: "0.5px",
-              color: "#2c3744",
-            }}
+            className="font-num [font-feature-settings:'tnum'] text-4xl font-black leading-none tracking-[0.5px] text-ink"
           >
-            <small style={{ fontSize: "16px", color: "#919ba6", fontWeight: 700, marginRight: "2px" }}>
+            <small className="text-[16px] text-muted font-bold mr-[2px]">
               Lv.
             </small>
             {character.level}
           </div>
           <div
             data-testid="character-job"
-            style={{
-              fontSize: "12px",
-              color: "#919ba6",
-              marginTop: "4px",
-            }}
+            className="text-[12px] text-muted mt-[4px]"
           >
             {jobDisplayName}
           </div>
@@ -80,65 +51,25 @@ export function CharacterCard({ character }: CharacterCardProps) {
       </div>
 
       {/* キャラクター立ち絵のプレースホルダー（後でアートに差し替え予定） */}
-      <div
-        className="char-portrait"
-        style={{
-          width: "100%",
-          aspectRatio: "1 / 1.08",
-          borderRadius: "11px",
-          margin: "6px 0 12px",
-          backgroundColor: "#eef0f2",
-          backgroundImage: "repeating-linear-gradient(45deg, #e6e9ec 0 7px, #eef1f4 7px 14px)",
-          border: "1px solid #e2e6ea",
-          display: "grid",
-          placeItems: "center",
-          color: "#a7afb8",
-          fontFamily: "'Outfit', monospace",
-          fontSize: "9.5px",
-          fontWeight: 600,
-          letterSpacing: "0.4px",
-          textAlign: "center",
-          lineHeight: 1.2,
-          padding: "4px",
-        }}
-      >
+      <div className="char-portrait w-full aspect-[1/1.08] rounded-lg mt-[6px] mx-0 mb-space-4 bg-[#eef0f2] bg-[repeating-linear-gradient(45deg,#e6e9ec_0_7px,#eef1f4_7px_14px)] border border-[#e2e6ea] grid place-items-center text-[#a7afb8] font-['Outfit',monospace] text-[9.5px] font-semibold tracking-[0.4px] text-center leading-[1.2] p-[4px]">
         character art
         <br />
         (pixel hero)
       </div>
 
       {/* EXP バー（現在値 / 次レベル必要値 と進捗バー） */}
-      <div style={{ marginBottom: "2px" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", color: "#919ba6", marginBottom: "5px" }}>
+      <div className="mb-[2px]">
+        <div className="flex justify-between text-sm text-muted mb-[5px]">
           <span>EXP</span>
-          <span
-            style={{
-              fontWeight: 700,
-              color: "#4a5663",
-              fontFamily: "'Outfit', 'Noto Sans JP', sans-serif",
-              fontFeatureSettings: '"tnum"',
-            }}
-          >
+          <span className="font-bold text-ink-soft font-num [font-feature-settings:'tnum']">
             {expInLevel.toLocaleString()} / {expNeeded.toLocaleString()}
           </span>
         </div>
-        <div
-          style={{
-            height: "8px",
-            borderRadius: "6px",
-            backgroundColor: "#eef0f2",
-            overflow: "hidden",
-          }}
-        >
+        <div className="h-2 rounded-[6px] bg-[#eef0f2] overflow-hidden">
           <div
-            style={{
-              display: "block",
-              height: "100%",
-              borderRadius: "6px",
-              background: "linear-gradient(90deg, #5aa6cf, #69b98f)",
-              width: `${expProgress * 100}%`,
-              transition: "width 0.25s ease",
-            }}
+            className="block h-full rounded-[6px] bg-exp-bar transition-[width] duration-normal"
+            // 進捗バーの幅は EXP 進捗に応じて動的に変わるため幅のみインライン指定する
+            style={{ width: `${expProgress * 100}%` }}
           />
         </div>
       </div>
@@ -146,41 +77,17 @@ export function CharacterCard({ character }: CharacterCardProps) {
       {/* ステータス一覧（HP / 攻撃力 / 知力 / 器用さ） */}
       <div
         data-testid="character-stats"
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          gap: "9px",
-          margin: "14px 0 4px",
-        }}
+        className="flex flex-col gap-space-3 mt-space-5 mx-0 mb-[4px]"
       >
-        <StatRow icon={"\u2764"} label="HP" value={character.hp} color="#e0556b" testId="stat-hp" />
-        <StatRow icon={"\u2694"} label={"\u653B\u6483\u529B"} value={character.attack} color="#5a6b7a" testId="stat-attack" />
-        <StatRow icon={"\uD83D\uDCD6"} label={"\u77E5\u529B"} value={character.intelligence} color="#5a8fd0" testId="stat-intelligence" />
-        <StatRow icon={"\u2726"} label={"\u5668\u7528\u3055"} value={character.dexterity} color="#cf9a3f" testId="stat-dexterity" />
+        <StatRow icon={"\u2764"} label="HP" value={character.hp} colorClass="text-stat-hp" testId="stat-hp" />
+        <StatRow icon={"\u2694"} label={"\u653B\u6483\u529B"} value={character.attack} colorClass="text-stat-attack" testId="stat-attack" />
+        <StatRow icon={"\uD83D\uDCD6"} label={"\u77E5\u529B"} value={character.intelligence} colorClass="text-stat-intelligence" testId="stat-intelligence" />
+        <StatRow icon={"\u2726"} label={"\u5668\u7528\u3055"} value={character.dexterity} colorClass="text-stat-dexterity" testId="stat-dexterity" />
       </div>
 
       {/* アクションボタン（キャラクター詳細への導線） */}
       <button
-        style={{
-          marginTop: "14px",
-          width: "100%",
-          border: "1px solid #e3d3a8",
-          backgroundColor: "#ffffff",
-          color: "#8a7338",
-          fontSize: "13px",
-          fontWeight: 700,
-          padding: "11px",
-          borderRadius: "10px",
-          cursor: "pointer",
-          fontFamily: "'Noto Sans JP', system-ui, sans-serif",
-          transition: "background-color 0.15s ease",
-        }}
-        onMouseEnter={(e) => {
-          (e.target as HTMLButtonElement).style.backgroundColor = "#f7f1e3";
-        }}
-        onMouseLeave={(e) => {
-          (e.target as HTMLButtonElement).style.backgroundColor = "#ffffff";
-        }}
+        className="mt-space-5 w-full border border-cream-line bg-card text-[#8a7338] text-base font-bold p-[11px] rounded-[10px] cursor-pointer font-sans transition-colors duration-fast hover:bg-cream-soft"
       >
         {"\u30AD\u30E3\u30E9\u30AF\u30BF\u30FC\u8A73\u7D30"}
       </button>
@@ -193,48 +100,27 @@ function StatRow({
   icon,
   label,
   value,
-  color,
+  colorClass,
   testId,
 }: {
   icon: string;
   label: string;
   value: number;
-  color: string;
+  colorClass: string;
   testId: string;
 }) {
   return (
     <div
       data-testid={testId}
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: "9px",
-        fontSize: "13px",
-      }}
+      className="flex items-center gap-space-3 text-base"
     >
       <span
-        style={{
-          width: "17px",
-          height: "17px",
-          flexShrink: 0,
-          color: color,
-          fontSize: "15px",
-          lineHeight: "17px",
-          textAlign: "center",
-        }}
+        className={`w-[17px] h-[17px] flex-shrink-0 text-[15px] leading-[17px] text-center ${colorClass}`}
       >
         {icon}
       </span>
-      <span style={{ color: "#4a5663" }}>{label}</span>
-      <span
-        style={{
-          marginLeft: "auto",
-          fontWeight: 700,
-          fontFamily: "'Outfit', 'Noto Sans JP', sans-serif",
-          fontFeatureSettings: '"tnum"',
-          color: "#2c3744",
-        }}
-      >
+      <span className="text-ink-soft">{label}</span>
+      <span className="ml-auto font-bold font-num [font-feature-settings:'tnum'] text-ink">
         {value}
       </span>
     </div>

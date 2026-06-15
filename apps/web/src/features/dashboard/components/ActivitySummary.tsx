@@ -15,24 +15,9 @@ export function ActivitySummary({ summary }: ActivitySummaryProps) {
   return (
     <div
       data-testid="activity-summary"
-      style={{
-        backgroundColor: "#ffffff",
-        border: "1px solid #e9ebee",
-        borderRadius: "14px",
-        padding: "18px",
-        boxShadow:
-          "0 1px 2px rgba(28,40,52,.05), 0 6px 20px rgba(28,40,52,.05)",
-      }}
+      className="bg-card border border-line rounded-card p-space-7 shadow-card"
     >
-      <div
-        style={{
-          fontSize: "13px",
-          fontWeight: 700,
-          color: "#4a5663",
-          letterSpacing: "0.3px",
-          marginBottom: "12px",
-        }}
-      >
+      <div className="text-base font-bold text-ink-soft tracking-[0.3px] mb-space-4">
         活動サマリー
       </div>
       <div className="summary-grid">
@@ -41,7 +26,7 @@ export function ActivitySummary({ summary }: ActivitySummaryProps) {
           label="Commits"
           value={summary.totalCommits}
           exp={summary.totalCommits * 10}
-          iconBg="#4a8fd6"
+          iconBgClass="bg-activity-commit"
           testId="summary-commits"
           icon={
             <svg
@@ -63,7 +48,7 @@ export function ActivitySummary({ summary }: ActivitySummaryProps) {
           label={`PR\u30DE\u30FC\u30B8`}
           value={summary.totalPRsMerged}
           exp={summary.totalPRsMerged * 100}
-          iconBg="#e2883a"
+          iconBgClass="bg-activity-pr"
           testId="summary-prs-created"
           icon={
             <svg
@@ -87,7 +72,7 @@ export function ActivitySummary({ summary }: ActivitySummaryProps) {
           label={`Issues\u89E3\u6C7A`}
           value={summary.totalIssues}
           exp={summary.totalIssues * 30}
-          iconBg="#c9a23f"
+          iconBgClass="bg-activity-issue"
           testId="summary-issues"
           icon={
             <svg
@@ -109,7 +94,7 @@ export function ActivitySummary({ summary }: ActivitySummaryProps) {
           label="Reviews"
           value={summary.totalReviews}
           exp={summary.totalReviews * 20}
-          iconBg="#7d8a97"
+          iconBgClass="bg-activity-review"
           testId="summary-reviews"
           icon={
             <svg
@@ -138,77 +123,39 @@ function SummaryCard({
   label,
   value,
   exp,
-  iconBg,
+  iconBgClass,
   testId,
   icon,
 }: {
   label: string;
   value: number;
   exp: number;
-  iconBg: string;
+  iconBgClass: string;
   testId: string;
   icon: React.ReactNode;
 }) {
   return (
     <div
       data-testid={testId}
-      style={{
-        border: "1px solid #e9ebee",
-        borderRadius: "11px",
-        padding: "12px 13px",
-      }}
+      className="border border-line rounded-lg py-space-4 px-[13px]"
     >
       {/* ヘッダー行: ラベルとアイコンを左右に配置 */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          color: "#919ba6",
-          fontSize: "11.5px",
-          fontWeight: 500,
-        }}
-      >
+      <div className="flex items-center justify-between text-muted text-[11.5px] font-medium">
         <span>{label}</span>
         <span
-          style={{
-            width: "26px",
-            height: "26px",
-            borderRadius: "8px",
-            backgroundColor: iconBg,
-            display: "grid",
-            placeItems: "center",
-          }}
+          className={`w-[26px] h-[26px] rounded-[8px] grid place-items-center ${iconBgClass}`}
         >
           {icon}
         </span>
       </div>
 
       {/* 件数（Outfit フォントで等幅数字表示） */}
-      <div
-        style={{
-          fontSize: "26px",
-          fontWeight: 900,
-          margin: "8px 0 6px",
-          letterSpacing: "0.3px",
-          fontFamily: "'Outfit', 'Noto Sans JP', sans-serif",
-          fontFeatureSettings: '"tnum"',
-          color: "#2c3744",
-        }}
-      >
+      <div className="text-3xl font-black mt-2 mx-0 mb-[6px] tracking-[0.3px] font-num [font-feature-settings:'tnum'] text-ink">
         {value.toLocaleString()}
       </div>
 
       {/* 獲得EXP（緑色で強調） */}
-      <div
-        style={{
-          fontSize: "12px",
-          fontWeight: 700,
-          color: "#3a9d52",
-          fontFamily: "'Outfit', 'Noto Sans JP', sans-serif",
-          fontFeatureSettings: '"tnum"',
-        }}
-      >
+      <div className="text-[12px] font-bold text-green font-num [font-feature-settings:'tnum']">
         +{exp.toLocaleString()} EXP
       </div>
     </div>
