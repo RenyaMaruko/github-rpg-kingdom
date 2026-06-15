@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GitHub RPG Kingdom — 村の発展</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eceef0;
+    --sidebar:#2c3a49;
+    --card:#ffffff;
+    --ink:#2c3744;
+    --ink-soft:#4a5663;
+    --muted:#919ba6;
+    --line:#e9ebee;
+    --line-soft:#f1f2f4;
+    --cream:#b89a5e;
+    --cream-soft:#f7f1e3;
+    --cream-line:#e3d3a8;
+    --green:#3a9d52;
+    --green-soft:#eaf5ec;
+    --exp:#5aa6cf;
+    --exp2:#69b98f;
+    --flame:#e2883a;
+    --hl:#e7f1fb;
+    --hl-line:#bcd9f3;
+    --shadow:0 1px 2px rgba(28,40,52,.05), 0 6px 20px rgba(28,40,52,.05);
+    --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);}
+  body{
+    font-family:"Noto Sans JP",system-ui,sans-serif;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    padding:22px;
+    line-height:1.45;
+  }
+  .num{font-family:"Outfit","Noto Sans JP",sans-serif;font-feature-settings:"tnum";}
+  .wrap{max-width:1320px;margin:0 auto;}
+
+  .panel{
+    display:grid;grid-template-columns:236px 1fr;
+    background:var(--card);border-radius:18px;overflow:hidden;
+    box-shadow:var(--shadow);border:1px solid var(--line);
+  }
+
+  /* ---- sidebar (shared) ---- */
+  .side{background:var(--sidebar);color:#cfd8e1;padding:20px 16px;display:flex;flex-direction:column;}
+  .brand{display:flex;align-items:center;gap:11px;padding:4px 6px 18px;}
+  .brand .logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(160deg,#3d4f60,#26323e);display:grid;place-items:center;border:1px solid #4a5d6e;}
+  .brand .logo svg{width:22px;height:22px;color:#e9d9a6;}
+  .brand b{color:#fff;font-weight:700;font-size:15px;line-height:1.2;letter-spacing:.2px;}
+  .nav{display:flex;flex-direction:column;gap:3px;margin-top:6px;}
+  .nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:#aeb9c4;font-size:14px;font-weight:500;text-decoration:none;transition:.15s;}
+  .nav a svg{width:18px;height:18px;flex:none;}
+  .nav a:hover{background:#36465a;color:#e6edf3;}
+  .nav a.on{background:#e9edf1;color:#26323e;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.18);}
+  .side .spacer{flex:1;}
+  .me{display:flex;align-items:center;gap:11px;padding:11px 8px;border-top:1px solid #3a4a5b;margin-top:8px;}
+  .me .av{width:36px;height:36px;border-radius:50%;overflow:hidden;flex:none;border:2px solid #54667a;}
+  .me .av .ph{width:100%;height:100%;}
+  .me .nm{font-size:13px;color:#e6edf3;font-weight:700;line-height:1.2;}
+  .me .lv{font-size:11px;color:#8b97a3;}
+
+  /* ---- village screen ---- */
+  .vil{padding:22px 24px 26px;}
+  .vil-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;}
+  .vil-head .back{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;cursor:pointer;color:var(--ink-soft);transition:.15s;text-decoration:none;}
+  .vil-head .back:hover{background:#f4f6f8;}
+  .vil-head .back svg{width:17px;height:17px;}
+  .vil-head h1{font-size:23px;font-weight:900;letter-spacing:.3px;display:flex;align-items:center;gap:9px;}
+  .vil-head h1 .leaf{color:var(--green);font-size:19px;}
+  .vil-head .sub{color:var(--muted);font-size:13px;}
+  .vlv{margin-left:auto;display:flex;align-items:center;gap:9px;background:var(--cream-soft);border:1px solid var(--cream-line);border-radius:10px;padding:7px 13px;}
+  .vlv .crown{color:#cf9a3f;font-size:16px;}
+  .vlv .t{font-size:11px;color:#8a7338;font-weight:700;line-height:1.1;}
+  .vlv .t b{font-size:16px;color:#7a5f2a;}
+
+  /* resource HUD */
+  .hud{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;}
+  .rchip{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid var(--line);border-radius:11px;padding:9px 13px;flex:1;min-width:0;}
+  .rchip .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:15px;flex:none;}
+  .rchip .meta{min-width:0;}
+  .rchip .lb{font-size:11px;color:var(--muted);font-weight:500;line-height:1.2;white-space:nowrap;}
+  .rchip .v{font-size:16px;font-weight:900;letter-spacing:.3px;line-height:1.2;}
+  .rchip .v small{font-size:10.5px;color:var(--muted);font-weight:600;}
+
+  .vgrid{display:grid;grid-template-columns:1fr 322px;gap:18px;align-items:start;}
+
+  /* ===== MAP ===== */
+  .map{
+    position:relative;height:624px;border-radius:16px;overflow:hidden;
+    border:1px solid #cdd9bf;
+    background:
+      radial-gradient(120% 80% at 50% -10%, #cfe0a8 0%, #b6d089 30%, transparent 55%),
+      radial-gradient(90% 70% at 12% 110%, #7ba35c 0%, transparent 55%),
+      radial-gradient(90% 70% at 90% 115%, #7ba35c 0%, transparent 55%),
+      linear-gradient(180deg,#a9c97e 0%, #94ba6a 45%, #84ad5d 100%);
+    box-shadow:inset 0 2px 14px rgba(60,90,40,.18), inset 0 -30px 60px rgba(60,90,40,.16);
+  }
+  .map .hill{position:absolute;border-radius:50%;background:rgba(180,205,140,.55);filter:blur(2px);}
+  .map .deco{position:absolute;z-index:2;pointer-events:none;}
+  .map .paths{position:absolute;inset:0;z-index:1;width:100%;height:100%;}
+
+  .bld{position:absolute;z-index:4;transform:translate(-50%,-50%);width:150px;border:0;background:0;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;padding:0;transition:transform .18s ease;}
+  .bld::before{content:"";position:absolute;left:50%;top:58%;width:128px;height:50px;transform:translate(-50%,-50%);background:radial-gradient(ellipse,rgba(110,142,78,.55),transparent 72%);z-index:-1;}
+  .bld .art{width:118px;height:118px;display:block;filter:drop-shadow(0 8px 8px rgba(40,60,30,.22));transition:transform .18s ease;}
+  .bld .art svg{width:100%;height:100%;display:block;}
+  .bld .plate{margin-top:-6px;background:rgba(255,255,255,.92);border:1px solid rgba(120,140,90,.4);border-radius:8px;padding:3px 11px;font-size:12px;color:var(--ink);font-weight:700;white-space:nowrap;box-shadow:0 2px 5px rgba(40,60,30,.18);backdrop-filter:blur(2px);}
+  .bld .plate b{color:#a07f3c;margin-left:3px;font-weight:800;}
+  .bld:hover{transform:translate(-50%,-52%);}
+  .bld:hover .art{transform:translateY(-4px) scale(1.03);}
+  .bld.sel .art{transform:translateY(-4px) scale(1.05);filter:drop-shadow(0 10px 10px rgba(40,60,30,.28));}
+  .bld.sel .plate{background:#fff;border-color:var(--cream);color:#7a5f2a;box-shadow:0 0 0 3px rgba(184,154,94,.35),0 2px 6px rgba(40,60,30,.2);}
+  .bld.sel::after{content:"";position:absolute;left:50%;top:58%;width:138px;height:58px;transform:translate(-50%,-50%);border-radius:50%;border:2px dashed rgba(255,255,255,.85);z-index:-1;}
+
+  /* buildable plot */
+  .plot-empty{position:absolute;z-index:3;transform:translate(-50%,-50%);width:108px;border:0;background:0;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:7px;}
+  .plot-empty .ring{width:78px;height:50px;border-radius:50%;border:2.5px dashed rgba(255,255,255,.8);display:grid;place-items:center;color:#fff;background:rgba(90,120,70,.25);transition:.15s;}
+  .plot-empty .ring svg{width:26px;height:26px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3));}
+  .plot-empty .cap{font-size:11px;color:#fff;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.45);}
+  .plot-empty:hover .ring{background:rgba(184,154,94,.55);border-color:#fff;}
+  .plot-empty.sel .ring{background:rgba(184,154,94,.7);border-style:solid;border-color:#fff;}
+
+  /* map footer controls */
+  .map-ctrl{position:absolute;z-index:6;right:14px;bottom:14px;display:flex;flex-direction:column;gap:7px;}
+  .map-ctrl button{width:34px;height:34px;border-radius:9px;border:1px solid rgba(255,255,255,.6);background:rgba(255,255,255,.85);display:grid;place-items:center;cursor:pointer;color:var(--ink-soft);font-weight:900;font-size:17px;box-shadow:0 2px 6px rgba(40,60,30,.2);transition:.15s;}
+  .map-ctrl button:hover{background:#fff;}
+  .map-legend{position:absolute;z-index:6;left:14px;bottom:14px;background:rgba(255,255,255,.85);border:1px solid rgba(255,255,255,.6);border-radius:10px;padding:8px 12px;font-size:11px;color:var(--ink-soft);display:flex;gap:14px;box-shadow:0 2px 6px rgba(40,60,30,.18);}
+  .map-legend span{display:flex;align-items:center;gap:6px;}
+  .map-legend i{width:11px;height:11px;border-radius:3px;display:inline-block;}
+
+  /* ===== DETAIL PANEL ===== */
+  .detail{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;position:sticky;top:22px;}
+  .d-hero{padding:18px 18px 14px;background:linear-gradient(180deg,#f7f9f4,#eef3e7);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;}
+  .d-hero .art{width:78px;height:78px;flex:none;filter:drop-shadow(0 5px 6px rgba(40,60,30,.2));}
+  .d-hero .art svg{width:100%;height:100%;}
+  .d-hero .nm{font-size:19px;font-weight:900;letter-spacing:.3px;}
+  .d-hero .lv{display:inline-flex;align-items:center;gap:5px;margin-top:5px;background:var(--cream-soft);border:1px solid var(--cream-line);color:#876f38;font-size:12px;font-weight:700;padding:3px 9px;border-radius:7px;}
+  .d-hero .tag{display:block;font-size:11.5px;color:var(--muted);margin-top:6px;}
+  .d-body{padding:16px 18px 18px;}
+  .d-desc{font-size:12.5px;color:var(--ink-soft);line-height:1.7;}
+  .effrow{display:flex;align-items:center;gap:10px;margin-top:14px;}
+  .effbox{flex:1;border:1px solid var(--line);border-radius:10px;padding:10px 11px;}
+  .effbox .k{font-size:10.5px;color:var(--muted);font-weight:700;}
+  .effbox .v{font-size:14px;font-weight:900;margin-top:3px;}
+  .effbox.now .v{color:var(--ink);}
+  .effbox.next{background:var(--green-soft);border-color:#cce8d2;}
+  .effbox.next .v{color:var(--green);}
+  .effrow .arr{color:var(--muted);flex:none;}
+  .effrow .arr svg{width:16px;height:16px;display:block;}
+
+  .sect-t{font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.5px;margin:18px 0 9px;text-transform:uppercase;}
+  .cost-card{border:1px solid var(--cream-line);background:linear-gradient(180deg,#fdfaf2,#faf4e6);border-radius:11px;padding:13px;}
+  .cost-grid{display:flex;flex-direction:column;gap:9px;}
+  .cost{display:flex;align-items:center;gap:9px;font-size:13px;}
+  .cost .ic{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:12px;flex:none;}
+  .cost .nm{color:var(--ink-soft);}
+  .cost .v{margin-left:auto;font-weight:800;white-space:nowrap;}
+  .cost .v small{color:var(--muted);font-weight:600;font-size:11px;}
+  .cost.lack .v{color:#cf5a4a;}
+  .cost.lack .v small{color:#cf5a4a;}
+  .timer{display:flex;align-items:center;justify-content:center;gap:7px;color:#8a7338;font-size:12.5px;font-weight:700;margin-top:11px;padding-top:11px;border-top:1px dashed var(--cream-line);}
+  .timer svg{width:15px;height:15px;}
+  .btn-up{margin-top:13px;width:100%;border:0;background:linear-gradient(180deg,#caa85f,#b3934b);color:#fff;font-family:inherit;font-size:14px;font-weight:800;padding:12px;border-radius:11px;cursor:pointer;box-shadow:0 3px 9px rgba(160,127,60,.35);transition:.15s;display:flex;align-items:center;justify-content:center;gap:8px;}
+  .btn-up:hover{filter:brightness(1.05);transform:translateY(-1px);}
+  .btn-up svg{width:16px;height:16px;}
+  .btn-ghost{margin-top:9px;width:100%;border:1px solid var(--line);background:#fff;color:var(--ink-soft);font-family:inherit;font-size:12.5px;font-weight:700;padding:9px;border-radius:10px;cursor:pointer;transition:.15s;}
+  .btn-ghost:hover{background:#f5f6f8;}
+
+  /* build options (empty plot) */
+  .build-opt{display:flex;align-items:center;gap:11px;border:1px solid var(--line);border-radius:11px;padding:10px 11px;cursor:pointer;transition:.15s;margin-bottom:9px;}
+  .build-opt:hover{border-color:var(--cream);background:var(--cream-soft);}
+  .build-opt .art{width:42px;height:42px;flex:none;}
+  .build-opt .bnm{font-size:13px;font-weight:800;}
+  .build-opt .bd{font-size:11px;color:var(--muted);margin-top:2px;}
+  .build-opt .bc{margin-left:auto;text-align:right;font-size:11px;color:var(--ink-soft);font-weight:700;white-space:nowrap;}
+
+  .ph{background-color:#dfe3e7;background-image:repeating-linear-gradient(45deg,#d4d9de 0 7px,#dfe3e7 7px 14px);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="panel">
+
+    <!-- sidebar -->
+    <aside class="side">
+      <div class="brand">
+        <span class="logo">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 21V9l7-5 7 5v12h-5v-6h-4v6H5z"/><path d="M12 2l1.2 2.2L12 5l-1.2-.8L12 2z"/></svg>
+        </span>
+        <b>GitHub<br>RPG Kingdom</b>
+      </div>
+      <nav class="nav">
+        <a href="GitHub RPG Kingdom.html" data-i="home"></a>
+        <a href="#" data-i="char"></a>
+        <a href="#" class="on" data-i="village"></a>
+        <a href="#" data-i="quest"></a>
+        <a href="#" data-i="ach"></a>
+        <a href="#" data-i="rank"></a>
+        <a href="#" data-i="guild"></a>
+        <a href="#" data-i="settings"></a>
+      </nav>
+      <div class="spacer"></div>
+      <div class="me">
+        <span class="av"><span class="ph">avatar</span></span>
+        <div>
+          <div class="nm">yamada-dev</div>
+          <div class="lv num">Lv. 25</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- village -->
+    <div class="vil">
+      <div class="vil-head">
+        <a href="GitHub RPG Kingdom.html" class="back" title="ダッシュボードへ戻る">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+        </a>
+        <h1><span class="leaf">&#127960;</span>村の発展</h1>
+        <div class="sub">集めた資源で村を発展させよう！</div>
+        <div class="vlv">
+          <span class="crown">&#128081;</span>
+          <span class="t">村レベル<br><b class="num">Lv. 7</b></span>
+        </div>
+      </div>
+
+      <!-- resource HUD -->
+      <div class="hud" id="hud"></div>
+
+      <div class="vgrid">
+
+        <!-- MAP -->
+        <div class="map" id="map">
+          <div class="hill" style="left:-6%;top:-8%;width:46%;height:36%"></div>
+          <div class="hill" style="right:-8%;top:-10%;width:42%;height:34%"></div>
+          <div class="hill" style="left:30%;top:-6%;width:36%;height:24%"></div>
+
+          <svg class="paths" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <g fill="none" stroke="#caa978" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke">
+              <path d="M9,50 H91"/>
+              <path d="M22,50 V30"/><path d="M50,50 V24"/><path d="M78,50 V30"/>
+              <path d="M22,50 V70"/><path d="M50,50 V76"/><path d="M78,50 V70"/>
+            </g>
+            <g fill="none" stroke="#e0c79a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke">
+              <path d="M9,50 H91"/>
+              <path d="M22,50 V30"/><path d="M50,50 V24"/><path d="M78,50 V30"/>
+              <path d="M22,50 V70"/><path d="M50,50 V76"/><path d="M78,50 V70"/>
+            </g>
+            <g fill="none" stroke="#efe0bf" stroke-width="1.4" stroke-dasharray="4 6" stroke-linecap="round" vector-effect="non-scaling-stroke">
+              <path d="M9,50 H91"/>
+            </g>
+          </svg>
+
+          <!-- decorative trees/ponds injected by JS -->
+          <div id="deco"></div>
+
+          <!-- buildings injected by JS -->
+          <div id="builds"></div>
+
+          <div class="map-legend">
+            <span><i style="background:#caa978"></i>道</span>
+            <span><i style="background:#8db35e"></i>草原</span>
+            <span><i style="background:#fff;border:1px dashed #9aa"></i>建設可能</span>
+          </div>
+          <div class="map-ctrl">
+            <button title="拡大">+</button>
+            <button title="縮小">&minus;</button>
+          </div>
+        </div>
+
+        <!-- DETAIL -->
+        <aside class="detail" id="detail"></aside>
+
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ---------- shared sidebar nav ---------- */
+const NAV = {
+  home:['ダッシュボード','M5 21V11l7-6 7 6v10h-5v-6H10v6H5z'],
+  char:['キャラクター','M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0'],
+  village:['村の様子','M4 21V9l8-5 8 5v12H4zM9 21v-6h6v6'],
+  quest:['クエスト','M6 3h9l3 3v15H6zM9 8h6M9 12h6M9 16h4'],
+  ach:['実績','M12 2l2.6 5.6 6 .8-4.4 4.2 1.1 6L12 16l-5.3 2.6 1.1-6L3.4 8.4l6-.8z'],
+  rank:['ランキング','M4 20V10M10 20V4M16 20v-8M22 20H2'],
+  guild:['ギルド','M12 3l8 3v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z'],
+  settings:['設定','M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM19 12l2 1-2 4-2-1M5 12l-2 1 2 4 2-1M12 3v3M12 18v3']
+};
+document.querySelectorAll('.nav a').forEach(a=>{
+  const [label,path]=NAV[a.dataset.i];
+  a.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'+label);
+});
+
+/* ---------- building art (flat icons) ---------- */
+const ART = {
+  castle:`<svg viewBox="0 0 120 120"><ellipse cx="60" cy="107" rx="44" ry="8" fill="#2f4420" opacity=".18"/>
+    <rect x="34" y="58" width="52" height="46" fill="#cfc7b4"/><rect x="60" y="58" width="26" height="46" fill="#b6ad99"/>
+    <rect x="24" y="48" width="18" height="56" fill="#d6cfbe"/><rect x="33" y="48" width="9" height="56" fill="#c0b8a4"/>
+    <rect x="78" y="48" width="18" height="56" fill="#c7bfac"/><rect x="87" y="48" width="9" height="56" fill="#b1a892"/>
+    <rect x="48" y="34" width="24" height="70" fill="#dbd4c3"/><rect x="60" y="34" width="12" height="70" fill="#c4bca8"/>
+    <g fill="#bdb5a1"><rect x="24" y="44" width="5" height="6"/><rect x="32" y="44" width="5" height="6"/><rect x="37" y="44" width="5" height="6"/>
+    <rect x="78" y="44" width="5" height="6"/><rect x="86" y="44" width="5" height="6"/><rect x="91" y="44" width="5" height="6"/>
+    <rect x="48" y="30" width="5" height="6"/><rect x="56" y="30" width="5" height="6"/><rect x="64" y="30" width="5" height="6"/><rect x="67" y="30" width="5" height="6"/></g>
+    <path d="M22 48 L33 28 L44 48 Z" fill="#5670ab"/><path d="M33 28 L44 48 L33 48 Z" fill="#46598c"/>
+    <path d="M76 48 L87 28 L98 48 Z" fill="#4d639b"/><path d="M87 28 L98 48 L87 48 Z" fill="#3f5181"/>
+    <path d="M46 34 L60 10 L74 34 Z" fill="#5e7ab7"/><path d="M60 10 L74 34 L60 34 Z" fill="#4a6195"/>
+    <path d="M60 10 V2" stroke="#7c6a48" stroke-width="2"/><path d="M60 2 l10 3 -10 3 z" fill="#d4574e"/>
+    <path d="M33 28 V21" stroke="#7c6a48" stroke-width="1.6"/><path d="M33 21 l7 2 -7 2 z" fill="#e0a23a"/>
+    <path d="M87 28 V21" stroke="#7c6a48" stroke-width="1.6"/><path d="M87 21 l7 2 -7 2 z" fill="#e0a23a"/>
+    <path d="M52 104 v-15 a8 8 0 0 1 16 0 v15 z" fill="#5a4a37"/><path d="M60 89 v15" stroke="#3f3325" stroke-width="1.5"/>
+    <rect x="29" y="62" width="7" height="9" rx="1" fill="#6f7f95"/><rect x="84" y="62" width="7" height="9" rx="1" fill="#6f7f95"/></svg>`,
+
+  library:`<svg viewBox="0 0 120 120"><ellipse cx="60" cy="107" rx="42" ry="8" fill="#2f4420" opacity=".18"/>
+    <rect x="34" y="56" width="52" height="48" fill="#ece5d5"/><rect x="62" y="56" width="24" height="48" fill="#d7cfbc"/>
+    <path d="M26 58 L60 24 L94 58 Z" fill="#4a5f93"/><path d="M60 24 L94 58 L60 58 Z" fill="#3e527f"/>
+    <circle cx="60" cy="46" r="6.5" fill="#cdd6ea"/><circle cx="60" cy="46" r="6.5" fill="none" stroke="#36497a" stroke-width="2"/>
+    <rect x="40" y="68" width="11" height="15" rx="1.5" fill="#9fb0d0"/><rect x="69" y="68" width="11" height="15" rx="1.5" fill="#8aa0c4"/>
+    <path d="M40 68 h11 M45.5 68 v15" stroke="#5c6f93" stroke-width="1.4"/><path d="M69 68 h11 M74.5 68 v15" stroke="#516288" stroke-width="1.4"/>
+    <rect x="54" y="86" width="13" height="18" rx="1.5" fill="#6b5a44"/><circle cx="63.5" cy="95" r="1.3" fill="#d8c89a"/></svg>`,
+
+  smithy:`<svg viewBox="0 0 120 120"><ellipse cx="60" cy="107" rx="44" ry="8" fill="#2f4420" opacity=".18"/>
+    <rect x="34" y="60" width="52" height="44" fill="#cdab79"/><rect x="62" y="60" width="24" height="44" fill="#b58f60"/>
+    <g stroke="#6e4a2e" stroke-width="2.4"><path d="M34 72 H86"/><path d="M46 60 V104"/><path d="M62 60 V104"/><path d="M74 60 V104"/></g>
+    <path d="M27 62 L60 32 L93 62 Z" fill="#8a4f33"/><path d="M60 32 L93 62 L60 62 Z" fill="#6f3f28"/>
+    <rect x="72" y="30" width="9" height="18" fill="#6b4a34"/><rect x="72" y="30" width="9" height="5" fill="#523728"/>
+    <circle cx="78" cy="22" r="4" fill="#cfd3d6" opacity=".8"/><circle cx="84" cy="15" r="5.5" fill="#cfd3d6" opacity=".65"/><circle cx="76" cy="11" r="4" fill="#cfd3d6" opacity=".5"/>
+    <path d="M40 104 v-18 a9 9 0 0 1 18 0 v18 z" fill="#3a2c20"/>
+    <path d="M40 96 a9 9 0 0 1 18 0 v8 h-18 z" fill="#e08a3a"/><path d="M40 99 a9 9 0 0 1 18 0 v5 h-18 z" fill="#f4b14e"/>
+    <rect x="66" y="92" width="16" height="5" rx="2" fill="#5a6470"/><path d="M70 97 h8 v5 h-8 z" fill="#6c7682"/></svg>`,
+
+  house:`<svg viewBox="0 0 120 120"><ellipse cx="60" cy="107" rx="40" ry="8" fill="#2f4420" opacity=".18"/>
+    <rect x="36" y="62" width="48" height="42" fill="#ede4d2"/><rect x="62" y="62" width="22" height="42" fill="#dbd1bd"/>
+    <path d="M30 64 L60 38 L90 64 Z" fill="#c26840"/><path d="M60 38 L90 64 L60 64 Z" fill="#a8552f"/>
+    <rect x="72" y="44" width="8" height="14" fill="#7a5238"/>
+    <rect x="42" y="70" width="11" height="13" rx="1.5" fill="#86a7c9"/><path d="M42 70 h11 M47.5 70 v13" stroke="#5d7593" stroke-width="1.3"/>
+    <rect x="56" y="84" width="13" height="20" rx="1.5" fill="#6b5a44"/><circle cx="65.5" cy="94" r="1.3" fill="#d8c89a"/></svg>`,
+
+  farm:`<svg viewBox="0 0 120 120"><ellipse cx="60" cy="104" rx="46" ry="9" fill="#2f4420" opacity=".15"/>
+    <path d="M60 56 L104 80 L60 104 L16 80 Z" fill="#8a6a44"/><path d="M16 80 L60 104 L60 110 L16 86 Z" fill="#6f5436"/><path d="M104 80 L60 104 L60 110 L104 86 Z" fill="#7a5d3d"/>
+    <g stroke="#5e8f47" stroke-width="4" stroke-linecap="round"><path d="M34 74 L60 88"/><path d="M44 68 L72 82"/><path d="M54 62 L84 78"/><path d="M40 80 L64 93"/></g>
+    <g fill="#7cb35a"><circle cx="40" cy="76" r="2.6"/><circle cx="50" cy="81" r="2.6"/><circle cx="56" cy="71" r="2.6"/><circle cx="66" cy="77" r="2.6"/><circle cx="62" cy="66" r="2.6"/><circle cx="74" cy="73" r="2.6"/></g>
+    <g stroke="#9c7b50" stroke-width="2.4" stroke-linecap="round"><path d="M60 54 V60"/><path d="M16 78 V84"/><path d="M104 78 V84"/><path d="M38 67 V73"/><path d="M82 67 V73"/></g></svg>`,
+
+  lab:`<svg viewBox="0 0 120 120"><ellipse cx="60" cy="107" rx="40" ry="8" fill="#2f4420" opacity=".18"/>
+    <rect x="36" y="62" width="48" height="42" fill="#e7ecdf"/><rect x="62" y="62" width="22" height="42" fill="#d4dac9"/>
+    <path d="M30 64 L60 40 L90 64 Z" fill="#3f8f86"/><path d="M60 40 L90 64 L60 64 Z" fill="#327169"/>
+    <path d="M48 40 a12 12 0 0 1 24 0 Z" fill="#4fa89d"/><path d="M60 28 a12 12 0 0 1 12 12 H60 Z" fill="#3f8f86"/>
+    <circle cx="60" cy="28" r="3" fill="#ffe7a0"/><circle cx="60" cy="28" r="6" fill="#ffe7a0" opacity=".35"/>
+    <circle cx="60" cy="80" r="9" fill="#bfe6df"/><path d="M57 74 v5 l-4 7 a4 4 0 0 0 3.6 6 h6.8 a4 4 0 0 0 3.6 -6 l-4 -7 v-5 z" fill="#5ac0b2"/><path d="M55 86 h10" stroke="#2f7c70" stroke-width="1.4"/>
+    <rect x="42" y="86" width="9" height="18" rx="1.5" fill="#6b5a44"/></svg>`,
+
+  market:`<svg viewBox="0 0 120 120"><ellipse cx="60" cy="104" rx="38" ry="7" fill="#2f4420" opacity=".18"/>
+    <rect x="36" y="66" width="48" height="36" fill="#e9e0cf"/>
+    <g><rect x="30" y="52" width="60" height="16" fill="#d9594f"/><rect x="30" y="52" width="60" height="16" fill="url(#0)"/></g>
+    <g fill="#efe7d6"><rect x="36" y="52" width="9" height="16"/><rect x="54" y="52" width="9" height="16"/><rect x="72" y="52" width="9" height="16"/></g>
+    <path d="M30 52 H90" stroke="#b3463d" stroke-width="3"/><rect x="48" y="80" width="24" height="22" fill="#7a5238"/></svg>`,
+  watch:`<svg viewBox="0 0 120 120"><ellipse cx="60" cy="104" rx="30" ry="7" fill="#2f4420" opacity=".18"/>
+    <path d="M48 102 L52 56 H68 L72 102 Z" fill="#b79a72"/><path d="M52 56 H68 L66 102 H54 Z" fill="#a07f53"/>
+    <g stroke="#6e4a2e" stroke-width="2"><path d="M50 78 H70"/><path d="M51 66 H69"/></g>
+    <rect x="44" y="44" width="32" height="14" fill="#8a6a44"/><path d="M44 44 L60 30 L76 44 Z" fill="#5670ab"/>
+    <path d="M60 30 V22" stroke="#7c6a48" stroke-width="2"/><path d="M60 22 l9 3 -9 3 z" fill="#d4574e"/></svg>`
+};
+
+/* ---------- resources ---------- */
+const RES = {
+  wood:{nm:'木材', ic:'&#129717;', bg:'#efe4d2', col:'#9a7b4f'},
+  stone:{nm:'石材', ic:'&#129704;', bg:'#e7eaed', col:'#8a909a'},
+  food:{nm:'食料', ic:'&#127838;', bg:'#f6edd6', col:'#cf9a3f'},
+  iron:{nm:'鉄鉱石', ic:'&#9935;', bg:'#e9ebee', col:'#7a8089'},
+  research:{nm:'研究ポイント', ic:'&#128300;', bg:'#e4eef6', col:'#5a8fd0'}
+};
+const STOCK = {wood:1250, stone:860, food:1050, iron:640, research:320};
+const RATE = {wood:120, stone:84, food:140, iron:60, research:32};
+
+const fmt = n => n.toLocaleString('en-US');
+
+/* HUD */
+document.getElementById('hud').innerHTML = Object.entries(RES).map(([k,r])=>`
+  <div class="rchip">
+    <span class="ic" style="background:${r.bg};color:${r.col}">${r.ic}</span>
+    <span class="meta">
+      <span class="lb">${r.nm}</span>
+      <span class="v num">${fmt(STOCK[k])} <small>+${RATE[k]}/h</small></span>
+    </span>
+  </div>`).join('');
+
+/* ---------- buildings data ---------- */
+const BUILDINGS = {
+  castle:{key:'castle', nm:'城', lv:2, role:'村の中枢', x:20, y:30,
+    desc:'村の中心となる施設。レベルを上げると村レベルの上限が解放され、他の建物をさらに強化できる。',
+    effK:'村Lv上限', now:'Lv.7', next:'Lv.9',
+    cost:{stone:2000, food:1500}, time:'06:00:00'},
+  library:{key:'library', nm:'図書館', lv:5, role:'研究施設', x:50, y:24,
+    desc:'知識を蓄える施設。研究速度が上がり、コードレビューやIssue解決で得られる知力EXPが増加する。',
+    effK:'研究速度', now:'+25%', next:'+30%',
+    cost:{wood:1500, research:600}, time:'03:10:00'},
+  smithy:{key:'smithy', nm:'鍛冶屋', lv:3, role:'強化施設', x:80, y:30,
+    desc:'武器や防具を強化する施設。冒険者の攻撃力や防御力が上昇する。',
+    effK:'攻撃力', now:'+15%', next:'+22%',
+    cost:{wood:1200, stone:800}, time:'02:30:00'},
+  house:{key:'house', nm:'家', lv:4, role:'居住施設', x:20, y:70,
+    desc:'住民が暮らす家。人口の上限を増やし、住民が資源の生産を手伝ってくれる。',
+    effK:'人口上限', now:'48', next:'60',
+    cost:{wood:900, stone:400}, time:'01:20:00'},
+  farm:{key:'farm', nm:'農場', lv:4, role:'食料生産', x:50, y:76,
+    desc:'食料を生産する農場。冒険に出るためのスタミナを支え、住民を養う。',
+    effK:'食料生産', now:'+1,050/h', next:'+1,300/h',
+    cost:{wood:700, food:500}, time:'00:50:00'},
+  lab:{key:'lab', nm:'研究所', lv:2, role:'研究pt生産', x:80, y:70,
+    desc:'最新技術を研究する施設。研究ポイントを生産し、新しい建物や強化を解放する。',
+    effK:'研究pt生産', now:'+320/h', next:'+420/h',
+    cost:{stone:1100, iron:500}, time:'02:00:00'}
+};
+
+const PLOTS = [
+  {id:'p1', x:36, y:51},
+  {id:'p2', x:64, y:51}
+];
+
+const BUILDABLE = [
+  {key:'market', nm:'市場', desc:'資源を売買して金貨を得る', cost:{wood:600, stone:300}},
+  {key:'watch', nm:'見張り台', desc:'連続記録ボーナスを強化', cost:{wood:500, iron:200}}
+];
+
+/* render buildings */
+const buildsEl = document.getElementById('builds');
+buildsEl.innerHTML = Object.values(BUILDINGS).map(b=>`
+  <button class="bld" style="left:${b.x}%;top:${b.y}%" data-key="${b.key}">
+    <span class="art">${ART[b.key]}</span>
+    <span class="plate">${b.nm}<b class="num">Lv.${b.lv}</b></span>
+  </button>`).join('')
+  + PLOTS.map(p=>`
+  <button class="plot-empty" style="left:${p.x}%;top:${p.y}%" data-plot="${p.id}">
+    <span class="ring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+    <span class="cap">建設可能</span>
+  </button>`).join('');
+
+/* decorations */
+const tree = (x,y,s=1)=>`<div class="deco" style="left:${x}%;top:${y}%;transform:translate(-50%,-100%) scale(${s})">
+  <svg width="46" height="56" viewBox="0 0 46 56"><ellipse cx="23" cy="52" rx="13" ry="4" fill="#2f4420" opacity=".15"/>
+  <rect x="20" y="34" width="6" height="16" rx="2" fill="#7a5636"/>
+  <circle cx="23" cy="24" r="15" fill="#5d9149"/><circle cx="13" cy="29" r="10" fill="#52823f"/><circle cx="33" cy="29" r="10" fill="#6aa055"/><circle cx="23" cy="18" r="11" fill="#69a054"/></svg></div>`;
+const bush = (x,y)=>`<div class="deco" style="left:${x}%;top:${y}%;transform:translate(-50%,-100%)">
+  <svg width="34" height="22" viewBox="0 0 34 22"><circle cx="11" cy="14" r="8" fill="#5d9149"/><circle cx="22" cy="14" r="9" fill="#69a054"/><circle cx="17" cy="9" r="7" fill="#6fab59"/></svg></div>`;
+document.getElementById('deco').innerHTML =
+  tree(7,20,1.1)+tree(94,18,1)+tree(5,84,1.15)+tree(95,86,1.05)+tree(60,9,.9)+tree(11,52,.8)+tree(90,52,.85)
+  + bush(31,40)+bush(70,62)+bush(42,90)+bush(58,16)+bush(15,68)+bush(86,70);
+
+/* ---------- detail panel ---------- */
+const detailEl = document.getElementById('detail');
+function costRow(k, need){
+  const r = RES[k]; const have = STOCK[k]; const lack = have < need;
+  return `<div class="cost ${lack?'lack':''}">
+    <span class="ic" style="background:${r.bg};color:${r.col}">${r.ic}</span>
+    <span class="nm">${r.nm}</span>
+    <span class="v num">${fmt(need)} <small>/ ${fmt(have)}</small></span>
+  </div>`;
+}
+function renderBuilding(key){
+  const b = BUILDINGS[key];
+  detailEl.innerHTML = `
+    <div class="d-hero">
+      <span class="art">${ART[b.key]}</span>
+      <div>
+        <div class="nm">${b.nm}</div>
+        <span class="lv"><svg viewBox="0 0 24 24" width="13" height="13" fill="#cf9a3f"><path d="M5 16l-2-9 5 4 4-7 4 7 5-4-2 9z"/></svg>レベル ${b.lv}</span>
+        <span class="tag">${b.role}</span>
+      </div>
+    </div>
+    <div class="d-body">
+      <p class="d-desc">${b.desc}</p>
+      <div class="effrow">
+        <div class="effbox now"><div class="k">現在 (Lv.${b.lv})</div><div class="v num">${b.effK} ${b.now}</div></div>
+        <span class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        <div class="effbox next"><div class="k">Lv.${b.lv+1}</div><div class="v num">${b.next}</div></div>
+      </div>
+      <div class="sect-t">アップグレード費用</div>
+      <div class="cost-card">
+        <div class="cost-grid">${Object.entries(b.cost).map(([k,v])=>costRow(k,v)).join('')}</div>
+        <div class="timer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/></svg>所要時間 <span class="num">${b.time}</span></div>
+      </div>
+      <button class="btn-up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>アップグレード</button>
+      <button class="btn-ghost">詳細・生産を見る</button>
+    </div>`;
+}
+function renderPlot(id){
+  detailEl.innerHTML = `
+    <div class="d-hero">
+      <span class="art" style="display:grid;place-items:center;color:#aeb6bf"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 20h16M6 20V10l6-5 6 5v10"/><path d="M9 20v-5h6v5"/></svg></span>
+      <div>
+        <div class="nm">空き地</div>
+        <span class="tag">新しい建物を建設できます</span>
+      </div>
+    </div>
+    <div class="d-body">
+      <p class="d-desc">資源を使って新たな施設を建設しよう。施設ごとに村へのボーナスが変わります。</p>
+      <div class="sect-t">建設できる施設</div>
+      ${BUILDABLE.map(o=>`
+        <div class="build-opt">
+          <span class="art">${ART[o.key]}</span>
+          <div>
+            <div class="bnm">${o.nm}</div>
+            <div class="bd">${o.desc}</div>
+          </div>
+          <div class="bc num">${Object.entries(o.cost).map(([k,v])=>RES[k].nm.slice(0,2)+' '+fmt(v)).join('<br>')}</div>
+        </div>`).join('')}
+    </div>`;
+}
+
+/* ---------- selection ---------- */
+function select(el){
+  document.querySelectorAll('.bld.sel,.plot-empty.sel').forEach(n=>n.classList.remove('sel'));
+  el.classList.add('sel');
+  if(el.dataset.key) renderBuilding(el.dataset.key);
+  else renderPlot(el.dataset.plot);
+}
+buildsEl.querySelectorAll('.bld,.plot-empty').forEach(el=>{
+  el.addEventListener('click',()=>select(el));
+});
+
+/* default selection: 鍛冶屋 */
+const def = buildsEl.querySelector('[data-key="smithy"]');
+select(def);
+</script>
+</body>
+</html>

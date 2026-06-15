@@ -336,3 +336,305 @@ body {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ============================================================
+   Village screen（村の様子）
+   値は /docs/design-tokens.md のトークンに準拠
+   ============================================================ */
+
+/* ---- Village header ---- */
+.village-head {
+  display: flex;
+  align-items: center;
+  gap: 12px; /* Space 4 */
+  margin-bottom: 18px; /* Space 7 */
+  flex-wrap: wrap;
+}
+
+.village-title {
+  font-size: 23px; /* 2XL: ダッシュボード見出し */
+  font-weight: 900;
+  letter-spacing: 0.3px;
+  display: flex;
+  align-items: center;
+  gap: 9px; /* Space 3 */
+  margin: 0;
+  color: #2c3744; /* Ink */
+}
+
+.village-name {
+  color: #919ba6; /* Muted */
+  font-size: 13px; /* Base */
+  font-weight: 500;
+}
+
+/* 村レベル・人口チップ群（村名のすぐ隣に置き、視線に入りやすくする） */
+.village-stats {
+  display: flex;
+  align-items: stretch;
+  gap: 9px; /* Space 3 */
+  flex-wrap: wrap;
+}
+
+.village-stat-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: #f7f1e3; /* Cream Soft */
+  border: 1px solid #e3d3a8; /* Cream Line */
+  border-radius: 10px;
+  padding: 7px 13px; /* Space 7 相当の横, 小さめ縦 */
+}
+
+.village-stat-key {
+  font-size: 11px; /* SM */
+  color: #8a7338;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.village-stat-val {
+  font-size: 16px;
+  color: #7a5f2a;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+/* ---- Village main grid: map(1fr) + detail(322px) ---- */
+.village-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 322px;
+  gap: 18px; /* Grid Gaps: ダッシュボードグリッド */
+  align-items: start;
+}
+
+/* ---- Map ---- */
+.village-map {
+  position: relative;
+  width: 100%;
+  border-radius: 14px; /* Radius XL */
+  overflow: hidden;
+  border: 1px solid #e9ebee; /* Line */
+  box-shadow: 0 1px 2px rgba(28, 40, 52, 0.05),
+    0 6px 20px rgba(28, 40, 52, 0.05); /* Card Shadow */
+  background: #eef0f2; /* 画像読み込み前のプレースホルダー背景 */
+}
+
+/* 背景画像はアスペクト比を維持して横幅いっぱいに敷く */
+.village-map-bg {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* ---- Building（背景上に絶対配置） ---- */
+.village-bld {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 27%;
+  max-width: 200px;
+  min-width: 100px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  transition: transform 0.18s ease;
+  z-index: 2;
+}
+.village-bld-art {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 8px 8px rgba(40, 60, 30, 0.22));
+  transition: transform 0.18s ease;
+  pointer-events: none;
+}
+.village-bld-plate {
+  margin-top: -4px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #e9ebee; /* Line */
+  border-radius: 8px;
+  padding: 3px 11px;
+  font-size: 12px;
+  color: #2c3744; /* Ink */
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 2px 5px rgba(40, 60, 30, 0.18);
+  pointer-events: none;
+}
+.village-bld-plate b {
+  color: #a07f3c; /* Cream 系アクセント */
+  margin-left: 4px;
+  font-weight: 800;
+}
+.village-bld:hover {
+  transform: translate(-50%, -53%);
+  z-index: 6; /* ホバー中は最前面に出し、隣の建物の下に潜らないようにする */
+}
+.village-bld:hover .village-bld-art {
+  transform: translateY(-3px) scale(1.03);
+}
+.village-bld.is-selected {
+  z-index: 5; /* 選択中も前面に */
+}
+.village-bld.is-selected .village-bld-art {
+  transform: translateY(-3px) scale(1.05);
+  filter: drop-shadow(0 10px 10px rgba(40, 60, 30, 0.28));
+}
+.village-bld.is-selected .village-bld-plate {
+  background: #fff;
+  border-color: #b89a5e; /* Cream */
+  color: #7a5f2a;
+  box-shadow: 0 0 0 3px rgba(184, 154, 94, 0.35),
+    0 2px 6px rgba(40, 60, 30, 0.2);
+}
+
+/* ---- Detail panel ---- */
+.village-detail {
+  background: #ffffff; /* Card */
+  border: 1px solid #e9ebee; /* Line */
+  border-radius: 14px; /* Radius XL */
+  box-shadow: 0 1px 2px rgba(28, 40, 52, 0.05),
+    0 6px 20px rgba(28, 40, 52, 0.05); /* Card Shadow */
+  overflow: hidden;
+  position: sticky;
+  top: 22px;
+}
+
+.village-detail-hero {
+  padding: 18px 18px 14px; /* Space 7 */
+  background: linear-gradient(180deg, #f7f9f4, #eef3e7);
+  border-bottom: 1px solid #e9ebee; /* Line */
+  display: flex;
+  align-items: center;
+  gap: 14px; /* Space 5 */
+}
+.village-detail-art {
+  width: 84px;
+  height: 84px;
+  flex: none;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 6px rgba(40, 60, 30, 0.2));
+}
+.village-detail-name {
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: 0.3px;
+  color: #2c3744; /* Ink */
+}
+.village-detail-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  background: #f7f1e3; /* Cream Soft */
+  border: 1px solid #e3d3a8; /* Cream Line */
+  color: #876f38;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 7px; /* Radius SM */
+}
+.village-detail-tag {
+  display: block;
+  font-size: 11.5px;
+  color: #919ba6; /* Muted */
+  margin-top: 6px;
+}
+
+.village-detail-body {
+  padding: 16px 18px 18px; /* Space 6 / Space 7 */
+  display: flex;
+  flex-direction: column;
+  gap: 12px; /* Space 4 */
+}
+.village-detail-desc {
+  font-size: 12.5px;
+  color: #4a5663; /* Ink Soft */
+  line-height: 1.7;
+  margin: 0;
+}
+
+/* 効果ボックス（活動数・次レベルまで） */
+.village-effbox {
+  border: 1px solid #e9ebee; /* Line */
+  border-radius: 10px;
+  padding: 11px 12px; /* Space 4 */
+}
+.village-effbox-key {
+  font-size: 10.5px;
+  color: #919ba6; /* Muted */
+  font-weight: 700;
+}
+.village-effbox-val {
+  font-size: 14px;
+  font-weight: 900;
+  margin-top: 4px;
+  color: #2c3744; /* Ink */
+}
+.village-effbox-muted {
+  color: #919ba6; /* Muted */
+  font-weight: 700;
+}
+.village-effbox-next {
+  background: #eaf5ec; /* Green Soft */
+  border-color: #cce8d2;
+}
+.village-effbox-next .village-effbox-val {
+  color: #3a9d52; /* Green */
+}
+
+/* ---- Loading / error state ---- */
+.village-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 50vh;
+  text-align: center;
+}
+.village-spinner {
+  width: 48px;
+  height: 48px;
+  border: 4px solid #e9ebee; /* Line */
+  border-top: 4px solid #b89a5e; /* Cream */
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---- Village responsive ---- */
+/* 狭い画面ではマップと詳細を縦積みにする */
+@media (max-width: 1023px) {
+  .village-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .village-detail {
+    position: static;
+  }
+}
+
+/* モバイル: 余白とプレートを詰める */
+@media (max-width: 640px) {
+  .village-bld-plate {
+    font-size: 11px;
+    padding: 2px 8px;
+  }
+  .village-stats {
+    width: 100%;
+  }
+}

@@ -10,6 +10,7 @@ import { LandingPage } from "../features/landing";
 import { LoginPage } from "../features/auth/pages/LoginPage";
 import { AuthCallbackPage } from "../features/auth/pages/AuthCallbackPage";
 import { DashboardPage } from "../features/dashboard/pages/DashboardPage";
+import { VillagePage } from "../features/village";
 
 // アプリ全体のルート。子ルートを <Outlet /> で描画するだけの入れ物
 const rootRoute = createRootRoute({
@@ -63,12 +64,25 @@ const dashboardRoute = createRoute({
   component: DashboardPage,
 });
 
+// 村の様子（"/village"）。未ログインならログイン画面へ追い返す
+const villageRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/village",
+  beforeLoad: () => {
+    if (!isAuthenticated()) {
+      throw redirect({ to: "/login" });
+    }
+  },
+  component: VillagePage,
+});
+
 // 全ルートをルートツリーにまとめる
 const routeTree = rootRoute.addChildren([
   indexRoute,
   loginRoute,
   authCallbackRoute,
   dashboardRoute,
+  villageRoute,
 ]);
 
 // ルーター本体を生成してエクスポート

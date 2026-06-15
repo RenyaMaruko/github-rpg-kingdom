@@ -1,6 +1,10 @@
+import { useNavigate } from "@tanstack/react-router";
+
 /**
- * デザインモックに合わせたサイドバーのナビゲーションコンポーネント。
+ * 全画面で共有するサイドバーのナビゲーションコンポーネント。
  * 上部にロゴ、中央にナビリンク、下部にユーザー情報を表示する。
+ * 特定のフィーチャーに依存しないよう components/ 配下に置き、
+ * ダッシュボードと村の様子の両方から利用する。
  */
 
 interface SidebarProps {
@@ -10,66 +14,102 @@ interface SidebarProps {
   } | null;
   characterLevel?: number;
   onLogout: () => void;
+  /** 現在表示中の画面キー。一致するナビ項目をアクティブ表示にする。 */
+  activeKey?: NavKey;
   /** ナビリンクをクリックしたときに呼ばれる（モバイルのドロワーを閉じる用途）。 */
   onNavigate?: () => void;
   /** モバイルのドロワー内で描画される場合は true（data-testid の重複を避けるため省く）。 */
   isDrawer?: boolean;
 }
 
-// サイドバーのナビ項目定義（ラベル・アイコンの SVG パス・選択状態）
-const NAV_ITEMS = [
+// ナビ項目のキー。アクティブ判定に使う
+export type NavKey =
+  | "home"
+  | "char"
+  | "village"
+  | "quest"
+  | "ach"
+  | "rank"
+  | "guild"
+  | "settings";
+
+// 遷移先を持つナビ項目の定義。実装済みの画面だけ to を設定し、
+// 未実装の項目はプレースホルダー（クリックしても遷移しない）とする
+interface NavItem {
+  key: NavKey;
+  label: string;
+  path: string;
+  /** 遷移先パス。未実装画面は undefined（プレースホルダー）。 */
+  to?: "/dashboard" | "/village";
+}
+
+// サイドバーのナビ項目定義（ラベル・アイコンの SVG パス・遷移先）
+const NAV_ITEMS: NavItem[] = [
   {
     key: "home",
-    label: "\u30C0\u30C3\u30B7\u30E5\u30DC\u30FC\u30C9",
+    label: "ダッシュボード",
     path: "M5 21V11l7-6 7 6v10h-5v-6H10v6H5z",
-    active: true,
+    to: "/dashboard",
   },
   {
     key: "char",
-    label: "\u30AD\u30E3\u30E9\u30AF\u30BF\u30FC",
+    label: "キャラクター",
     path: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",
-    active: false,
   },
   {
     key: "village",
-    label: "\u6751\u306E\u69D8\u5B50",
+    label: "村の様子",
     path: "M4 21V9l8-5 8 5v12H4zM9 21v-6h6v6",
-    active: false,
+    to: "/village",
   },
   {
     key: "quest",
-    label: "\u30AF\u30A8\u30B9\u30C8",
+    label: "クエスト",
     path: "M6 3h9l3 3v15H6zM9 8h6M9 12h6M9 16h4",
-    active: false,
   },
   {
     key: "ach",
-    label: "\u5B9F\u7E3E",
+    label: "実績",
     path: "M12 2l2.6 5.6 6 .8-4.4 4.2 1.1 6L12 16l-5.3 2.6 1.1-6L3.4 8.4l6-.8z",
-    active: false,
   },
   {
     key: "rank",
-    label: "\u30E9\u30F3\u30AD\u30F3\u30B0",
+    label: "ランキング",
     path: "M4 20V10M10 20V4M16 20v-8M22 20H2",
-    active: false,
   },
   {
     key: "guild",
-    label: "\u30AE\u30EB\u30C9",
+    label: "ギルド",
     path: "M12 3l8 3v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z",
-    active: false,
   },
   {
     key: "settings",
-    label: "\u8A2D\u5B9A",
+    label: "設定",
     path: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM19 12l2 1-2 4-2-1M5 12l-2 1 2 4 2-1M12 3v3M12 18v3",
-    active: false,
   },
 ];
 
 // サイドバー本体。ユーザー情報やレベルを受け取り、デスクトップ・ドロワー両方で使い回す
-export function Sidebar({ user, characterLevel, onLogout, onNavigate, isDrawer }: SidebarProps) {
+export function Sidebar({
+  user,
+  characterLevel,
+  onLogout,
+  activeKey = "home",
+  onNavigate,
+  isDrawer,
+}: SidebarProps) {
+  const navigate = useNavigate();
+
+  // ナビ項目クリック時の処理。遷移先があれば遷移し、ドロワーは閉じる
+  const handleNavClick = (item: NavItem) => (e: React.MouseEvent) => {
+    e.preventDefault();
+    onNavigate?.();
+    // 実装済みの画面だけ遷移する（プレースホルダーは何もしない）
+    if (item.to) {
+      navigate({ to: item.to });
+    }
+  };
+
   return (
     <aside className="sidebar">
       {/* ブランド（ロゴ + サービス名） */}
@@ -109,33 +149,33 @@ export function Sidebar({ user, characterLevel, onLogout, onNavigate, isDrawer }
 
       {/* ナビゲーション（NAV_ITEMS をリンクとして並べる） */}
       <nav className="sidebar-nav">
-        {NAV_ITEMS.map((item) => (
-          <a
-            key={item.key}
-            href="#"
-            onClick={(e) => {
-              e.preventDefault();
-              onNavigate?.();
-            }}
-            className={item.active ? "sidebar-link is-active" : "sidebar-link"}
-            title={item.label}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              width="18"
-              height="18"
-              style={{ flexShrink: 0 }}
+        {NAV_ITEMS.map((item) => {
+          const isActive = item.key === activeKey;
+          return (
+            <a
+              key={item.key}
+              href="#"
+              onClick={handleNavClick(item)}
+              className={isActive ? "sidebar-link is-active" : "sidebar-link"}
+              title={item.label}
             >
-              <path d={item.path} />
-            </svg>
-            <span className="sidebar-label">{item.label}</span>
-          </a>
-        ))}
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                width="18"
+                height="18"
+                style={{ flexShrink: 0 }}
+              >
+                <path d={item.path} />
+              </svg>
+              <span className="sidebar-label">{item.label}</span>
+            </a>
+          );
+        })}
       </nav>
 
       {/* スペーサー（ユーザー情報を下端に押しやる） */}

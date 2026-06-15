@@ -9,8 +9,7 @@ import { useContributions } from "../hooks/useContributions";
 import { useCharacter, CharacterCard } from "../../character";
 import { useVillage, VillageCard } from "../../village";
 import { ShareButton } from "../../share";
-import { Sidebar } from "../components/Sidebar";
-import { MobileHeader } from "../components/MobileHeader";
+import { Sidebar, MobileHeader } from "../../../components";
 import { ActivitySummary } from "../components/ActivitySummary";
 import { ContributionGraph } from "../components/ContributionGraph";
 import { QuickActions } from "../components/QuickActions";
@@ -134,6 +133,7 @@ export function DashboardPage() {
             user={user}
             characterLevel={character?.level}
             onLogout={handleLogout}
+            activeKey="home"
           />
 
           {/* ハンバーガー付きのモバイルヘッダー（1024px以下） */}
@@ -157,6 +157,7 @@ export function DashboardPage() {
               characterLevel={character?.level}
               onLogout={handleLogout}
               onNavigate={closeDrawer}
+              activeKey="home"
               isDrawer
             />
           </div>

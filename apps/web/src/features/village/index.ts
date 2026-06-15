@@ -7,3 +7,4 @@
  */
 export { VillageCard } from "./components/VillageCard";
 export { useVillage } from "./hooks/useVillage";
+export { VillagePage } from "./pages/VillagePage";
