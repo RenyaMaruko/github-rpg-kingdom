@@ -9,6 +9,7 @@ import {
   getUserActivitySummary,
   getUserRepositoryActivities,
   getUserContributionCalendar,
+  getUserContributionYears,
   getUserStreak,
   getUserRecentActivities,
 } from "./activities.service";
@@ -172,10 +173,15 @@ export function createActivitiesRoute(onSyncComplete?: OnSyncComplete) {
       const user = c.get("user");
 
       try {
-        // カレンダーデータと連続日数（ストリーク）をあわせて返す
-        const calendar = await getUserContributionCalendar(user.sub);
-        const streak = await getUserStreak(user.sub);
-        return c.json({ calendar, streak });
+        // 全年分のカレンダーデータ・選択可能な年リスト・連続日数（ストリーク）をあわせて返す。
+        // フロントは calendar を年でフィルタして「1月〜12月フル表示＋年切替」を行うため、
+        // 追加の API 通信なしで全年分を一度に渡す。
+        const [calendar, years, streak] = await Promise.all([
+          getUserContributionCalendar(user.sub),
+          getUserContributionYears(user.sub),
+          getUserStreak(user.sub),
+        ]);
+        return c.json({ calendar, streak, years });
       } catch (error) {
         // コントリビューションデータの取得時のエラー
         console.error("Contributions fetch error:", error);

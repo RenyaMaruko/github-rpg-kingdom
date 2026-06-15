@@ -11,6 +11,7 @@ import {
   getActivitySummary,
   getActivitiesByRepository,
   getContributionCalendar,
+  getContributionYears,
   getStreakDays,
 } from "./activities.repository";
 import type { SyncStatus, ActivitySummary } from "@github-rpg/shared";
@@ -265,6 +266,13 @@ export async function getUserRepositoryActivities(userId: string) {
  */
 export async function getUserContributionCalendar(userId: string) {
   return getContributionCalendar(userId);
+}
+
+/**
+ * 草グラフの年セレクター用に、選択可能な年のリスト（新しい年が先頭）を取得する。
+ */
+export async function getUserContributionYears(userId: string) {
+  return getContributionYears(userId);
 }
 
 /**

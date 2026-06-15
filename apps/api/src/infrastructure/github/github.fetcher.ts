@@ -2,6 +2,7 @@ import { graphqlQuery } from "./github.client";
 import type {
   UserContributionsData,
   ContributionsCollection,
+  ContributionCalendar,
   AllYearsContributionsData,
   MergedPRsData,
   FetchedGitHubData,
@@ -10,19 +11,31 @@ import type {
 
 // 1リクエストにまとめて取得する年数の上限（初期値）。
 // GitHub の contributionsCollection は from/to が1年を超えるとエラーになるため、
-// 年ごとにエイリアスを分けて1リクエストに詰め込む。年数 × リポジトリ別内訳で
-// ノードが増えると複雑度エラーになり得るので、エラー時はこの値を半減してフォールバックする。
-const MAX_YEARS_PER_REQUEST = 10;
+// 年ごとにエイリアスを分けて1リクエストに詰め込む。年数 ×（リポジトリ別内訳 + 草カレンダーの
+// 週×日ノード）でノードが増えると複雑度エラーになり得るので、エラー時はこの値を半減して
+// フォールバックする。草カレンダーを各年に含めた分ノードが増えたため、初期値は控えめにする。
+const MAX_YEARS_PER_REQUEST = 5;
 
 // 1年分の contributionsCollection から取得するフィールド片。
 // 各年のエイリアス（y2015 等）でこのフラグメント相当を展開して使う。
-// 注意: contributionCalendar（草）はリクエストを軽くするため、ここでは含めない。
-// 草は「直近1年」だけ別途取得する（仕様: 草グラフは直近1年のグリッド表示）。
+// 草カレンダー（contributionCalendar）も各年分まとめてここで取得する。
+// GitHub の草は「年単位フル表示＋年切替」が仕様なので、アカウント作成年〜現在年の
+// 全年分の日次データが必要になる。年エイリアスで1リクエストに詰め込むことで
+// 追加リクエストを増やさずに全年分の草を取得する。
 const YEAR_FIELDS = `
   totalCommitContributions
   totalPullRequestContributions
   totalPullRequestReviewContributions
   totalIssueContributions
+  contributionCalendar {
+    totalContributions
+    weeks {
+      contributionDays {
+        date
+        contributionCount
+      }
+    }
+  }
   commitContributionsByRepository(maxRepositories: 100) {
     repository { nameWithOwner owner { login } isFork }
     contributions { totalCount }
@@ -38,29 +51,6 @@ const YEAR_FIELDS = `
   issueContributionsByRepository(maxRepositories: 100) {
     repository { nameWithOwner owner { login } isFork }
     contributions { totalCount }
-  }
-`;
-
-/**
- * 直近1年の草カレンダー（contributionCalendar）だけを取得する GraphQL クエリ。
- * 草グラフは「直近1年のグリッド表示」が仕様なので、全期間ではなく直近1年に限定する。
- */
-const CALENDAR_QUERY = `
-  query($username: String!, $from: DateTime!, $to: DateTime!) {
-    user(login: $username) {
-      login
-      contributionsCollection(from: $from, to: $to) {
-        contributionCalendar {
-          totalContributions
-          weeks {
-            contributionDays {
-              date
-              contributionCount
-            }
-          }
-        }
-      }
-    }
   }
 `;
 
@@ -310,32 +300,6 @@ async function fetchYearBatch(
 }
 
 /**
- * 直近1年の草カレンダー（contributionCalendar）だけを取得する。
- * 草グラフは直近1年のグリッド表示が仕様なので、全期間にはしない。
- */
-async function fetchRecentCalendar(
-  accessToken: string,
-  username: string
-): Promise<ContributionsCollection["contributionCalendar"]> {
-  // 取得期間を「今から1年前〜現在」に設定
-  const now = new Date();
-  const oneYearAgo = new Date(now);
-  oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
-
-  const data = await graphqlQuery<UserContributionsData>(
-    accessToken,
-    CALENDAR_QUERY,
-    {
-      username,
-      from: oneYearAgo.toISOString(),
-      to: now.toISOString(),
-    }
-  );
-
-  return data.user.contributionsCollection.contributionCalendar;
-}
-
-/**
  * マージ済み PR をページネーションしながら取得する。
  * 最大 500 件（100件 × 5ページ）まで取得する。
  */
@@ -430,19 +394,62 @@ export function mergeRepoEntries(lists: RepoEntry[][]): RepoEntry[] {
 }
 
 /**
+ * 全年分の contributionCalendar を、1つのカレンダー（全年分の日次データ）にまとめる。
+ *
+ * 各年の weeks.contributionDays をすべて集め、日付（date）をキーに重複排除する。
+ * 年範囲の境界（年末・年初）が隣り合う年でわずかに重なる場合があるため、同じ日付は
+ * 最後に出てきた値で上書きする（同じ日付なら値は同一のはずなので実害はない）。
+ *
+ * 戻り値は date 昇順に並べた1週（weeks[0]）にまとめる。日次レコード化
+ * （parseContributionActivities）は週の構造に依存せず全 contributionDays を走査するため、
+ * 1週にまとめても問題ない。単体テスト用に純粋関数として export。
+ */
+export function mergeYearCalendars(
+  collections: ContributionsCollection[]
+): ContributionCalendar {
+  // 日付 -> 件数 のマップで全年分を重複排除しながら集める
+  const dayMap = new Map<string, number>();
+
+  for (const collection of collections) {
+    const calendar = collection.contributionCalendar;
+    if (!calendar) continue;
+    for (const week of calendar.weeks) {
+      for (const day of week.contributionDays) {
+        dayMap.set(day.date, day.contributionCount);
+      }
+    }
+  }
+
+  // 日付昇順に並べて1週にまとめる
+  const days = Array.from(dayMap.entries())
+    .map(([date, contributionCount]) => ({ date, contributionCount }))
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+
+  const totalContributions = days.reduce(
+    (sum, d) => sum + d.contributionCount,
+    0
+  );
+
+  return {
+    totalContributions,
+    weeks: [{ contributionDays: days }],
+  };
+}
+
+/**
  * 全年分の contributionsCollection を、1つの合算済み collection にまとめる。
  *
  * - 総数（totalCommitContributions 等）は全年を単純合算
  * - リポジトリ別内訳は mergeRepoEntries でリポジトリ単位に合算
- * - contributionCalendar は引数で渡された「直近1年のカレンダー」をそのまま使う
- *   （草は全期間にせず直近1年のまま、という仕様分担のため）
+ * - contributionCalendar は引数で渡された「全年分の日次カレンダー」をそのまま使う
+ *   （草はアカウント作成年〜現在年の全年分を保存する仕様）
  *
  * 合算結果は ContributionsCollection 形なので、既存の parseContributionActivities に
  * そのまま渡して活動レコード化できる。単体テスト用に純粋関数として export。
  */
 export function aggregateYearCollections(
   collections: ContributionsCollection[],
-  recentCalendar: ContributionsCollection["contributionCalendar"]
+  calendar: ContributionsCollection["contributionCalendar"]
 ): ContributionsCollection {
   // 総数を全年で合算する
   const totals = collections.reduce(
@@ -462,8 +469,8 @@ export function aggregateYearCollections(
     totalPullRequestContributions: totals.pr,
     totalPullRequestReviewContributions: totals.review,
     totalIssueContributions: totals.issue,
-    // 草カレンダーは直近1年のものをそのまま使う
-    contributionCalendar: recentCalendar,
+    // 草カレンダーは全年分をまとめたものをそのまま使う
+    contributionCalendar: calendar,
     commitContributionsByRepository: mergeRepoEntries(
       collections.map((c) => c.commitContributionsByRepository)
     ),
@@ -624,20 +631,22 @@ export async function fetchAllGitHubData(
   accessToken: string,
   username: string
 ): Promise<FetchedGitHubData> {
-  // 全期間の集計データ・直近1年の草カレンダー・マージ済み PR を並列に取得する。
-  // - 全期間の集計: サマリー数値とリポジトリ別内訳（村の建物・OSS判定）に使う
-  // - 草カレンダー: 直近1年のグリッド表示用（全期間にはしない仕様）
-  const [allYearsResult, recentCalendar, mergedPRData] = await Promise.all([
+  // 全期間の集計データ（草カレンダー込み）とマージ済み PR を並列に取得する。
+  // - 全期間の集計: サマリー数値・リポジトリ別内訳（村の建物・OSS判定）・全年分の草カレンダー
+  // - 草カレンダーは各年の contributionsCollection に含めて取得済み（追加リクエスト不要）
+  const [allYearsResult, mergedPRData] = await Promise.all([
     fetchAllYearsContributions(accessToken, username),
-    fetchRecentCalendar(accessToken, username),
     fetchMergedPRs(accessToken, username),
   ]);
 
+  // 全年分の草カレンダーを1つにまとめる（アカウント作成年〜現在年の全日次データ）
+  const fullCalendar = mergeYearCalendars(allYearsResult.collections);
+
   // 全年の collection を合算して1つの collection にまとめる。
-  // 草カレンダーは直近1年のものを差し込む。
+  // 草カレンダーは全年分をまとめたものを差し込む。
   const collection = aggregateYearCollections(
     allYearsResult.collections,
-    recentCalendar
+    fullCalendar
   );
 
   // 合算済みデータを既存のパース関数に渡して活動レコード化する。

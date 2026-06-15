@@ -172,9 +172,10 @@ export async function getUserActivities(
 }
 
 /**
- * コントリビューションカレンダー用の日次合計データ（直近約6ヶ月 / 26週分）を取得する。
+ * コントリビューションカレンダー用の日次合計データ（全年分）を取得する。
  * GitHub の contributionCalendar から保存した _daily_total レコードを参照する。
- * { date, count } の配列を日付の昇順で返す。
+ * アカウント作成年〜現在年の全日次データを { date, count } の配列で日付の昇順に返す。
+ * フロント側で年ごとにフィルタして「1月〜12月のフル表示＋年切替」を行う。
  */
 export async function getContributionCalendar(
   userId: string
@@ -194,6 +195,45 @@ export async function getContributionCalendar(
       count: Number(row.count),
     })
   );
+}
+
+/**
+ * 草グラフの年セレクター用に、選択可能な年のリストを取得する。
+ * _daily_total の日付範囲（最古〜最新）から、その間の全年を降順（新しい年が先頭）で返す。
+ * データが無いユーザーには現在の年だけを返す（空セレクターにならないようにする）。
+ */
+export async function getContributionYears(
+  userId: string
+): Promise<number[]> {
+  // 保存済み日次データの最小・最大の年を1クエリで取得する
+  const result = await db.execute(sql`
+    SELECT
+      EXTRACT(YEAR FROM MIN(activity_date))::int AS min_year,
+      EXTRACT(YEAR FROM MAX(activity_date))::int AS max_year
+    FROM user_activities
+    WHERE user_id = ${userId}
+      AND repository_name = '_daily_total'
+      AND action_type = 'commit'
+  `);
+
+  const rows = result as unknown as Array<{
+    min_year: number | null;
+    max_year: number | null;
+  }>;
+  const minYear = rows[0]?.min_year;
+  const maxYear = rows[0]?.max_year;
+
+  // データが無ければ現在の年だけを返す
+  if (minYear == null || maxYear == null) {
+    return [new Date().getUTCFullYear()];
+  }
+
+  // 最古年〜最新年を降順（新しい年が先頭）で並べる
+  const years: number[] = [];
+  for (let year = maxYear; year >= minYear; year--) {
+    years.push(year);
+  }
+  return years;
 }
 
 /**

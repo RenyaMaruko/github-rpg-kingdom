@@ -508,6 +508,7 @@ export function DashboardPage() {
                       <ContributionGraph
                         calendar={contributions.calendar}
                         streak={contributions.streak}
+                        years={contributions.years}
                       />
                     )}
 

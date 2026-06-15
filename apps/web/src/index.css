@@ -96,6 +96,11 @@ body {
   min-width: 520px;
 }
 
+/* 1年フル表示（約53週）の草グリッド。狭い画面でも潰れないよう最小幅を確保する */
+.contrib-year-inner {
+  min-width: 760px;
+}
+
 /* ---- Quick action banner hover (Hover Shadow) ---- */
 .quick-banner {
   transition: box-shadow 0.15s ease;

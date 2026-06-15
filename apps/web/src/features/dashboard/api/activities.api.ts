@@ -88,20 +88,25 @@ export interface ContributionDay {
 }
 
 /**
- * ユーザーの貢献カレンダーデータと連続記録（streak）を取得する。
+ * 貢献グラフ取得APIのレスポンス。
+ * calendar は全年分の日次データ、years は選択可能な年（新しい年が先頭）、
+ * streak は現在の連続記録日数。フロントは years で年を選び calendar をフィルタする。
  */
-export async function fetchContributions(): Promise<{
+export interface ContributionsResponse {
   calendar: ContributionDay[];
   streak: number;
-}> {
+  years: number[];
+}
+
+/**
+ * ユーザーの貢献カレンダーデータ（全年分）・選択可能な年・連続記録（streak）を取得する。
+ */
+export async function fetchContributions(): Promise<ContributionsResponse> {
   const res = await client.activities.contributions.$get();
   if (!res.ok) {
     throw new Error(`API error: ${res.status}`);
   }
-  return (await res.json()) as {
-    calendar: ContributionDay[];
-    streak: number;
-  };
+  return (await res.json()) as ContributionsResponse;
 }
 
 /**

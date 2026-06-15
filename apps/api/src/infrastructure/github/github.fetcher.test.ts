@@ -5,6 +5,7 @@ import {
   buildYearRanges,
   mergeRepoEntries,
   aggregateYearCollections,
+  mergeYearCalendars,
 } from "./github.fetcher";
 import type {
   UserContributionsData,
@@ -644,5 +645,104 @@ describe("aggregateYearCollections", () => {
     const result = aggregateYearCollections([], emptyCalendar);
     expect(result.totalCommitContributions).toBe(0);
     expect(result.commitContributionsByRepository).toEqual([]);
+  });
+});
+
+/**
+ * 指定の日次データだけを持つ collection を作るヘルパー（mergeYearCalendars 用）。
+ */
+function calendarCollection(
+  days: Array<{ date: string; contributionCount: number }>
+): ContributionsCollection {
+  return {
+    totalCommitContributions: 0,
+    totalPullRequestContributions: 0,
+    totalPullRequestReviewContributions: 0,
+    totalIssueContributions: 0,
+    contributionCalendar: {
+      totalContributions: days.reduce((s, d) => s + d.contributionCount, 0),
+      weeks: [{ contributionDays: days }],
+    },
+    commitContributionsByRepository: [],
+    pullRequestContributionsByRepository: [],
+    pullRequestReviewContributionsByRepository: [],
+    issueContributionsByRepository: [],
+  };
+}
+
+describe("mergeYearCalendars", () => {
+  it("should return an empty calendar for empty collections", () => {
+    const result = mergeYearCalendars([]);
+    expect(result.totalContributions).toBe(0);
+    expect(result.weeks[0].contributionDays).toEqual([]);
+  });
+
+  it("should merge daily data across multiple years", () => {
+    // 2年分の日次データを1つにまとめる
+    const result = mergeYearCalendars([
+      calendarCollection([
+        { date: "2022-12-30", contributionCount: 2 },
+        { date: "2022-12-31", contributionCount: 5 },
+      ]),
+      calendarCollection([
+        { date: "2023-01-01", contributionCount: 3 },
+        { date: "2023-01-02", contributionCount: 1 },
+      ]),
+    ]);
+
+    const days = result.weeks[0].contributionDays;
+    expect(days).toHaveLength(4);
+    // 日付昇順に並んでいること
+    expect(days.map((d) => d.date)).toEqual([
+      "2022-12-30",
+      "2022-12-31",
+      "2023-01-01",
+      "2023-01-02",
+    ]);
+    expect(result.totalContributions).toBe(11);
+  });
+
+  it("should deduplicate overlapping dates across year boundaries", () => {
+    // 年範囲の境界で同じ日付が重複しても1件にまとめる
+    const result = mergeYearCalendars([
+      calendarCollection([{ date: "2023-12-31", contributionCount: 4 }]),
+      calendarCollection([{ date: "2023-12-31", contributionCount: 4 }]),
+    ]);
+    const days = result.weeks[0].contributionDays;
+    expect(days).toHaveLength(1);
+    expect(days[0]).toEqual({ date: "2023-12-31", contributionCount: 4 });
+  });
+
+  it("should produce a calendar consumable by parseContributionActivities", () => {
+    // 全年分カレンダー → 日次レコード化までの一気通貫を検証する
+    const calendar = mergeYearCalendars([
+      calendarCollection([{ date: "2021-05-01", contributionCount: 7 }]),
+      calendarCollection([{ date: "2022-05-01", contributionCount: 9 }]),
+    ]);
+    const collection = aggregateYearCollections([], calendar);
+    const activities = parseContributionActivities(
+      { user: { login: "alice", contributionsCollection: collection } },
+      "2021-01-01"
+    );
+    const daily = activities
+      .filter((a) => a.repositoryName === "_daily_total")
+      .map((a) => ({ date: a.activityDate, count: a.count }));
+    expect(daily).toEqual([
+      { date: "2021-05-01", count: 7 },
+      { date: "2022-05-01", count: 9 },
+    ]);
+  });
+
+  it("should skip collections without a calendar", () => {
+    const noCalendar = {
+      ...calendarCollection([]),
+      contributionCalendar:
+        undefined as unknown as ContributionsCollection["contributionCalendar"],
+    };
+    const result = mergeYearCalendars([
+      noCalendar,
+      calendarCollection([{ date: "2024-01-01", contributionCount: 2 }]),
+    ]);
+    expect(result.weeks[0].contributionDays).toHaveLength(1);
   });
 });
