@@ -17,27 +17,7 @@ export function ShareButton({ character, village }: ShareButtonProps) {
     <button
       onClick={openShare}
       data-testid="share-button"
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: "7px",
-        border: "1px solid #e3d3a8",
-        backgroundColor: "#f7f1e3",
-        color: "#876f38",
-        fontSize: "13px",
-        fontWeight: 700,
-        padding: "7px 14px",
-        borderRadius: "9px",
-        cursor: "pointer",
-        fontFamily: "'Noto Sans JP', system-ui, sans-serif",
-        transition: "background-color 0.15s ease",
-      }}
-      onMouseEnter={(e) => {
-        (e.target as HTMLButtonElement).style.backgroundColor = "#f1e8d2";
-      }}
-      onMouseLeave={(e) => {
-        (e.target as HTMLButtonElement).style.backgroundColor = "#f7f1e3";
-      }}
+      className="inline-flex items-center gap-[7px] border border-cream-line bg-cream-soft text-[#876f38] text-base font-bold py-[7px] px-space-5 rounded-md cursor-pointer font-sans transition-colors duration-fast hover:bg-[#f1e8d2]"
     >
       {/* X（Twitter）アイコン — シンプルな表現 */}
       <svg

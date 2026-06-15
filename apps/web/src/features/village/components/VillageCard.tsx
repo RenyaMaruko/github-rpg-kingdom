@@ -22,69 +22,27 @@ export function VillageCard({ village }: VillageCardProps) {
   return (
     <div
       data-testid="village-card"
-      style={{
-        backgroundColor: "#ffffff",
-        border: "1px solid #e9ebee",
-        borderRadius: "14px",
-        padding: "18px",
-        boxShadow:
-          "0 1px 2px rgba(28,40,52,.05), 0 6px 20px rgba(28,40,52,.05)",
-      }}
+      className="bg-card border border-line rounded-card p-space-7 shadow-card"
     >
       {/* ヘッダー（村名とレベル） */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-          marginBottom: "14px",
-        }}
-      >
+      <div className="flex justify-between items-start mb-space-5">
         <div>
-          <div
-            style={{
-              fontSize: "13px",
-              fontWeight: 700,
-              color: "#4a5663",
-              letterSpacing: "0.3px",
-              marginBottom: "6px",
-            }}
-          >
-村
+          <div className="text-base font-bold text-ink-soft tracking-[0.3px] mb-space-2">
+            村
           </div>
           <div
             data-testid="village-name"
-            style={{
-              fontSize: "18px",
-              fontWeight: 900,
-              color: "#2c3744",
-              lineHeight: 1.2,
-            }}
+            className="text-xl font-black text-ink leading-[1.2]"
           >
             {village.name}
           </div>
         </div>
-        <div style={{ textAlign: "right" }}>
+        <div className="text-right">
           <div
             data-testid="village-level"
-            style={{
-              fontFamily: "'Outfit', 'Noto Sans JP', sans-serif",
-              fontFeatureSettings: '"tnum"',
-              fontSize: "34px",
-              fontWeight: 900,
-              lineHeight: 1,
-              letterSpacing: "0.5px",
-              color: "#2c3744",
-            }}
+            className="font-num [font-feature-settings:'tnum'] text-4xl font-black leading-none tracking-[0.5px] text-ink"
           >
-            <small
-              style={{
-                fontSize: "16px",
-                color: "#919ba6",
-                fontWeight: 700,
-                marginRight: "2px",
-              }}
-            >
+            <small className="text-[16px] text-muted font-bold mr-[2px]">
               Lv.
             </small>
             {village.level}
@@ -95,23 +53,14 @@ export function VillageCard({ village }: VillageCardProps) {
       {/* 人口 */}
       <div
         data-testid="village-population"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "6px",
-          marginBottom: "14px",
-          padding: "8px 12px",
-          backgroundColor: "#f7f1e3",
-          borderRadius: "9px",
-          border: "1px solid #e3d3a8",
-        }}
+        className="flex items-center gap-space-2 mb-space-5 py-[8px] px-space-4 bg-cream-soft rounded-md border border-cream-line"
       >
         <svg
           width="16"
           height="16"
           viewBox="0 0 16 16"
           fill="none"
-          style={{ flexShrink: 0 }}
+          className="shrink-0"
         >
           <circle cx="8" cy="5" r="3" fill="#876f38" opacity="0.6" />
           <path
@@ -122,49 +71,21 @@ export function VillageCard({ village }: VillageCardProps) {
             opacity="0.6"
           />
         </svg>
-        <span
-          style={{
-            fontSize: "12px",
-            color: "#876f38",
-            fontWeight: 700,
-          }}
-        >
-人口
-        </span>
+        <span className="text-[12px] text-[#876f38] font-bold">人口</span>
         <span
           data-testid="village-population-value"
-          style={{
-            marginLeft: "auto",
-            fontFamily: "'Outfit', 'Noto Sans JP', sans-serif",
-            fontFeatureSettings: '"tnum"',
-            fontSize: "18px",
-            fontWeight: 900,
-            color: "#876f38",
-          }}
+          className="ml-auto font-num [font-feature-settings:'tnum'] text-xl font-black text-[#876f38]"
         >
           {village.population.toLocaleString()}
           {/* 人口は「N人」表記。単位の「人」だけ本文フォントで小さく添える */}
-          <span
-            style={{
-              fontFamily: "'Noto Sans JP', sans-serif",
-              fontSize: "12px",
-              fontWeight: 700,
-              marginLeft: "2px",
-            }}
-          >
+          <span className="font-sans text-[12px] font-bold ml-[2px]">
             {"人"}
           </span>
         </span>
       </div>
 
       {/* 建物一覧 */}
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          gap: "9px",
-        }}
-      >
+      <div className="flex flex-col gap-space-3">
         {buildings.map((building) => (
           <BuildingRow
             key={building.type}
@@ -188,24 +109,13 @@ function BuildingRow({ type, level }: { type: BuildingType; level: number }) {
   return (
     <div
       data-testid={testId}
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: "9px",
-        fontSize: "13px",
-      }}
+      className="flex items-center gap-space-3 text-base"
     >
       <BuildingIcon type={type} color={color} />
-      <span style={{ color: "#4a5663" }}>{displayName}</span>
+      <span className="text-ink-soft">{displayName}</span>
       <span
         data-testid={`${testId}-level`}
-        style={{
-          marginLeft: "auto",
-          fontWeight: 700,
-          fontFamily: "'Outfit', 'Noto Sans JP', sans-serif",
-          fontFeatureSettings: '"tnum"',
-          color: "#2c3744",
-        }}
+        className="ml-auto font-bold font-num [font-feature-settings:'tnum'] text-ink"
       >
         Lv.{level}
       </span>
@@ -230,20 +140,20 @@ function BuildingIcon({ type, color }: { type: BuildingType; color: string }) {
   switch (type) {
     case "smithy":
       return (
-        <svg width="17" height="17" viewBox="0 0 17 17" style={{ flexShrink: 0 }}>
+        <svg width="17" height="17" viewBox="0 0 17 17" className="shrink-0">
           <rect x="3" y="8" width="11" height="6" rx="1" fill={color} opacity="0.3" />
           <rect x="6" y="4" width="5" height="10" rx="1" fill={color} opacity="0.6" />
         </svg>
       );
     case "research":
       return (
-        <svg width="17" height="17" viewBox="0 0 17 17" style={{ flexShrink: 0 }}>
+        <svg width="17" height="17" viewBox="0 0 17 17" className="shrink-0">
           <path d="M8.5 3L3 8h2v5h9V8h2L8.5 3z" fill={color} opacity="0.5" />
         </svg>
       );
     case "castle":
       return (
-        <svg width="17" height="17" viewBox="0 0 17 17" style={{ flexShrink: 0 }}>
+        <svg width="17" height="17" viewBox="0 0 17 17" className="shrink-0">
           <rect x="4" y="6" width="9" height="8" fill={color} opacity="0.3" />
           <rect x="3" y="3" width="2" height="5" fill={color} opacity="0.6" />
           <rect x="7" y="3" width="3" height="11" fill={color} opacity="0.6" />
@@ -252,7 +162,7 @@ function BuildingIcon({ type, color }: { type: BuildingType; color: string }) {
       );
     case "farm":
       return (
-        <svg width="17" height="17" viewBox="0 0 17 17" style={{ flexShrink: 0 }}>
+        <svg width="17" height="17" viewBox="0 0 17 17" className="shrink-0">
           <rect x="3" y="10" width="11" height="4" rx="1" fill={color} opacity="0.3" />
           <line x1="5" y1="10" x2="5" y2="5" stroke={color} strokeWidth="1.5" opacity="0.6" />
           <line x1="8.5" y1="10" x2="8.5" y2="4" stroke={color} strokeWidth="1.5" opacity="0.6" />
@@ -261,7 +171,7 @@ function BuildingIcon({ type, color }: { type: BuildingType; color: string }) {
       );
     case "library":
       return (
-        <svg width="17" height="17" viewBox="0 0 17 17" style={{ flexShrink: 0 }}>
+        <svg width="17" height="17" viewBox="0 0 17 17" className="shrink-0">
           <rect x="3" y="4" width="11" height="2" rx="0.5" fill={color} opacity="0.5" />
           <rect x="4" y="6" width="9" height="7" rx="1" fill={color} opacity="0.3" />
           <rect x="6" y="7" width="2" height="5" fill={color} opacity="0.6" />

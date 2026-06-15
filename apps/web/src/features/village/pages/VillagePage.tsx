@@ -63,20 +63,8 @@ export function VillagePage() {
   // 認証情報の読み込み中
   if (isAuthLoading) {
     return (
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          minHeight: "100vh",
-          backgroundColor: "#eceef0",
-          fontFamily: "'Noto Sans JP', system-ui, sans-serif",
-        }}
-      >
-        <p
-          data-testid="village-loading"
-          style={{ color: "#4a5663", fontSize: "14px" }}
-        >
+      <div className="flex items-center justify-center min-h-screen bg-bg font-sans">
+        <p data-testid="village-loading" className="text-ink-soft text-md">
           Loading...
         </p>
       </div>
@@ -87,14 +75,7 @@ export function VillagePage() {
   const selectedBuilding = BUILDING_BY_KEY[selectedKey];
 
   return (
-    <div
-      className="app-shell"
-      style={{
-        fontFamily: "'Noto Sans JP', system-ui, sans-serif",
-        WebkitFontSmoothing: "antialiased",
-        lineHeight: 1.45,
-      }}
-    >
+    <div className="app-shell font-sans antialiased leading-[1.45]">
       {/* サイドバー（デスクトップ 1025px以上） */}
       <Sidebar
         user={user}
@@ -132,9 +113,7 @@ export function VillagePage() {
         {/* ヘッダー: タイトル + 村名/レベル/人口 */}
         <div className="village-head">
           <h1 className="village-title" data-testid="village-title">
-            <span style={{ color: "#3a9d52", fontSize: "19px" }}>
-              {"🏘️"}
-            </span>
+            <span className="text-green text-[19px]">{"🏘️"}</span>
             村の様子
           </h1>
 
@@ -165,16 +144,14 @@ export function VillagePage() {
         {isVillageLoading && (
           <div className="village-state" data-testid="village-data-loading">
             <div className="village-spinner" />
-            <p style={{ color: "#4a5663", fontSize: "14px" }}>
-              村のデータを読み込み中…
-            </p>
+            <p className="text-ink-soft text-md">村のデータを読み込み中…</p>
           </div>
         )}
 
         {/* エラー */}
         {villageError && !isVillageLoading && (
           <div className="village-state" data-testid="village-error">
-            <p style={{ color: "#e0556b", fontSize: "14px" }}>
+            <p className="text-stat-hp text-md">
               村のデータの読み込みに失敗しました。
             </p>
           </div>
