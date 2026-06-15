@@ -60,6 +60,11 @@ export function VillagePage() {
     navigate({ to: "/login" });
   }, [navigate]);
 
+  // 住人一覧画面へ遷移する（人口チップから）
+  const handleViewMembers = useCallback(() => {
+    navigate({ to: "/village/members" });
+  }, [navigate]);
+
   // 認証情報の読み込み中
   if (isAuthLoading) {
     return (
@@ -130,12 +135,32 @@ export function VillagePage() {
                 <span className="village-stat-key">村レベル</span>
                 <span className="village-stat-val num">Lv.{village.level}</span>
               </div>
-              <div className="village-stat-chip">
-                <span className="village-stat-key">人口</span>
-                <span className="village-stat-val num">
+              {/* 人口チップはクリックで住人一覧へ遷移する */}
+              <button
+                type="button"
+                onClick={handleViewMembers}
+                data-testid="village-population-link"
+                title="住人一覧を見る"
+                className="village-stat-chip cursor-pointer text-left transition-colors duration-fast hover:bg-cream-line/60"
+              >
+                <span className="village-stat-key">人口（住人を見る）</span>
+                <span className="village-stat-val num flex items-center gap-space-2">
                   {village.population.toLocaleString()}
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    width="13"
+                    height="13"
+                    className="flex-shrink-0"
+                  >
+                    <path d="M9 6l6 6-6 6" />
+                  </svg>
                 </span>
-              </div>
+              </button>
             </div>
           )}
         </div>

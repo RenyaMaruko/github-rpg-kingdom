@@ -50,6 +50,13 @@
       "when": 1781444146459,
       "tag": "0006_youthful_maestro",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1781537916751,
+      "tag": "0007_ancient_cobalt_man",
+      "breakpoints": true
     }
   ]
 }

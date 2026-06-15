@@ -7,9 +7,15 @@ import { createActivitiesRoute } from "./features/activities/activities.route";
 import { charactersRoute } from "./features/characters/characters.route";
 import { generateOrUpdateCharacter } from "./features/characters/characters.service";
 import { villagesRoute } from "./features/villages/villages.route";
-import { generateOrUpdateVillage } from "./features/villages/villages.service";
-import { fetchCollaboratorPopulation } from "./infrastructure/github/github.collaborators";
-import { getUserAccessToken } from "./infrastructure/auth/user-credentials";
+import {
+  generateOrUpdateVillage,
+  saveVillageMembers,
+} from "./features/villages/villages.service";
+import { fetchCollaboratorMembers } from "./infrastructure/github/github.collaborators";
+import {
+  getUserAccessToken,
+  getUserAvatarUrl,
+} from "./infrastructure/auth/user-credentials";
 
 /**
  * Hono アプリケーションを組み立てて返すコンポジションルート。
@@ -38,7 +44,8 @@ export function createApp() {
   const activitiesRoute = createActivitiesRoute(async (userId, username, summary) => {
     await generateOrUpdateCharacter(userId, summary);
 
-    // 村の人口は「協働メンバーのユニーク数」。GitHub API（collaborators）から取得する。
+    // 村の人口は「協働メンバーのユニーク数」、住人一覧はその login + avatar。
+    // GitHub API（collaborators）から人口と住人リストをまとめて取得する。
     // GitHub API 呼び出しは infrastructure に隔離する規約に従い、ここで取得して村サービスに渡す。
     // 取得に失敗しても同期全体を止めないよう、人口は undefined にして
     // 村サービス側で前回値 or 最低1人にフォールバックさせる（安全側に倒す）。
@@ -46,10 +53,20 @@ export function createApp() {
     try {
       const accessToken = await getUserAccessToken(userId);
       if (accessToken) {
-        population = await fetchCollaboratorPopulation(accessToken, username);
+        // 自分のアバターは既知の値（users テーブル）を使い、GitHub への追加取得はしない
+        const selfAvatarUrl = (await getUserAvatarUrl(userId)) ?? "";
+        const result = await fetchCollaboratorMembers(
+          accessToken,
+          username,
+          selfAvatarUrl
+        );
+        population = result.population;
+
+        // 住人を village_members に冪等保存する（取得できたときのみ）
+        await saveVillageMembers(userId, result.members);
       }
     } catch (err) {
-      console.error("Collaborator population fetch failed (fallback applied):", err);
+      console.error("Collaborator fetch failed (fallback applied):", err);
       population = undefined;
     }
 

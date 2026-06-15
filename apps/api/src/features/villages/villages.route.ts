@@ -6,7 +6,7 @@
 
 import { Hono } from "hono";
 import { authMiddleware } from "../../middleware/auth.middleware";
-import { getVillage } from "./villages.service";
+import { getVillage, getVillageMembers } from "./villages.service";
 
 export const villagesRoute = new Hono()
   /**
@@ -33,5 +33,22 @@ export const villagesRoute = new Hono()
       // 村取得時のエラー
       console.error("Village fetch error:", error);
       return c.json({ error: "Failed to fetch village data" }, 500);
+    }
+  })
+  /**
+   * GET /villages/members
+   * ログイン中ユーザーの村の住人一覧（collaborator）を取得する。
+   * 自分自身を先頭に並べた住人配列を { members } として返す。
+   */
+  .get("/members", authMiddleware, async (c) => {
+    const user = c.get("user");
+
+    try {
+      const members = await getVillageMembers(user.sub, user.username);
+      return c.json({ members });
+    } catch (error) {
+      // 住人一覧取得時のエラー
+      console.error("Village members fetch error:", error);
+      return c.json({ error: "Failed to fetch village members" }, 500);
     }
   });

@@ -5,9 +5,14 @@
  * Model（純粋関数）と Repository（DB アクセス）の橋渡しを担う。
  */
 
-import type { Village, ActivitySummary } from "@github-rpg/shared";
-import { generateVillageData } from "./villages.model";
+import type { Village, ActivitySummary, VillageMember } from "@github-rpg/shared";
+import { generateVillageData, markAndSortVillageMembers } from "./villages.model";
 import { findVillageByUserId, upsertVillage } from "./villages.repository";
+import {
+  findVillageMembersByUserId,
+  upsertVillageMembers,
+  type VillageMemberInput,
+} from "./village-members.repository";
 
 /**
  * ユーザーの村を取得する。
@@ -33,6 +38,41 @@ export async function getVillage(userId: string): Promise<Village | null> {
     farmLevel: row.farm_level,
     libraryLevel: row.library_level,
   };
+}
+
+/**
+ * ユーザーの村の住人一覧を取得する。
+ *
+ * DB に保存済みの collaborator を返す。自分自身（username）を先頭に並べ替え、
+ * 自分かどうかを isSelf フラグで示す（一覧で「あなた」バッジを出すため）。
+ */
+export async function getVillageMembers(
+  userId: string,
+  username: string
+): Promise<VillageMember[]> {
+  const rows = await findVillageMembersByUserId(userId);
+
+  // DB 行（スネークケース）を Model が扱う最小形に変換する。
+  // 「自分を先頭にする / isSelf を付ける」ロジックは純粋関数（Model）に委譲する。
+  const rawMembers = rows.map((row) => ({
+    login: row.login,
+    avatarUrl: row.avatar_url,
+  }));
+
+  return markAndSortVillageMembers(rawMembers, username);
+}
+
+/**
+ * 村の住人（collaborator）を保存する。
+ *
+ * データ同期の完了後に呼ばれる。GitHub から取得した住人リストを冪等 UPSERT する。
+ * GitHub API 呼び出しは infrastructure に隔離する規約に従い、取得済みのリストを受け取るだけ。
+ */
+export async function saveVillageMembers(
+  userId: string,
+  members: VillageMemberInput[]
+): Promise<void> {
+  await upsertVillageMembers(userId, members);
 }
 
 /**

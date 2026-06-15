@@ -5,3 +5,4 @@ export { userActivities } from "./user-activities";
 export { userEvents } from "./user-events";
 export { characters } from "./characters";
 export { villages } from "./villages";
+export { villageMembers } from "./village-members";

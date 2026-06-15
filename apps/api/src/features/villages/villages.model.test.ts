@@ -6,6 +6,7 @@ import {
   normalizePopulation,
   generateVillageName,
   generateVillageData,
+  markAndSortVillageMembers,
 } from "./villages.model";
 import type { ActivitySummary } from "@github-rpg/shared";
 import type { BuildingLevels } from "@github-rpg/shared";
@@ -362,5 +363,86 @@ describe("generateVillageData", () => {
     // 取得失敗等で 0 が来ても、自分は必ず村にいるため最低1人になる
     const data = generateVillageData("newuser", summary, 0);
     expect(data.population).toBe(1);
+  });
+});
+
+// ============================================================
+// markAndSortVillageMembers
+// ============================================================
+
+describe("markAndSortVillageMembers", () => {
+  it("marks the matching login as self (case-insensitive)", () => {
+    const result = markAndSortVillageMembers(
+      [
+        { login: "Alice", avatarUrl: "a.png" },
+        { login: "OctoCat", avatarUrl: "o.png" },
+      ],
+      "octocat"
+    );
+
+    const octocat = result.find((m) => m.login === "OctoCat");
+    const alice = result.find((m) => m.login === "Alice");
+    expect(octocat?.isSelf).toBe(true);
+    expect(alice?.isSelf).toBe(false);
+  });
+
+  it("moves self to the front of the list", () => {
+    const result = markAndSortVillageMembers(
+      [
+        { login: "alice", avatarUrl: "" },
+        { login: "bob", avatarUrl: "" },
+        { login: "me", avatarUrl: "" },
+      ],
+      "me"
+    );
+
+    expect(result[0].login).toBe("me");
+    expect(result[0].isSelf).toBe(true);
+  });
+
+  it("keeps non-self members in their original order (stable sort)", () => {
+    const result = markAndSortVillageMembers(
+      [
+        { login: "charlie", avatarUrl: "" },
+        { login: "me", avatarUrl: "" },
+        { login: "alice", avatarUrl: "" },
+        { login: "bob", avatarUrl: "" },
+      ],
+      "me"
+    );
+
+    // 自分が先頭、それ以外は入力順を維持
+    expect(result.map((m) => m.login)).toEqual([
+      "me",
+      "charlie",
+      "alice",
+      "bob",
+    ]);
+  });
+
+  it("carries through login and avatarUrl unchanged", () => {
+    const result = markAndSortVillageMembers(
+      [{ login: "Alice", avatarUrl: "https://example.com/a.png" }],
+      "me"
+    );
+
+    expect(result[0]).toEqual({
+      login: "Alice",
+      avatarUrl: "https://example.com/a.png",
+      isSelf: false,
+    });
+  });
+
+  it("returns an empty array for empty input", () => {
+    expect(markAndSortVillageMembers([], "me")).toEqual([]);
+  });
+
+  it("handles a self-only list", () => {
+    const result = markAndSortVillageMembers(
+      [{ login: "me", avatarUrl: "x.png" }],
+      "ME"
+    );
+    expect(result).toHaveLength(1);
+    expect(result[0].isSelf).toBe(true);
   });
 });

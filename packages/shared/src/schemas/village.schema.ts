@@ -58,6 +58,25 @@ export const VillageSchema = z.object({
 
 export type Village = z.infer<typeof VillageSchema>;
 
+// 村の住人（協働メンバー）1人分のスキーマ。
+// 住人 = 村の持ち主が関わったリポジトリの collaborator。
+// 住人一覧画面でアバターと GitHub ユーザー名を表示するのに使う。
+export const VillageMemberSchema = z.object({
+  login: z.string(),
+  avatarUrl: z.string(),
+  // 自分自身（村の持ち主）かどうか。一覧で先頭に置き「あなた」バッジを出すのに使う
+  isSelf: z.boolean(),
+});
+
+export type VillageMember = z.infer<typeof VillageMemberSchema>;
+
+// 住人一覧 API のレスポンススキーマ。
+export const VillageMembersResponseSchema = z.object({
+  members: z.array(VillageMemberSchema),
+});
+
+export type VillageMembersResponse = z.infer<typeof VillageMembersResponseSchema>;
+
 // 建物レベル計算用の定数。
 //
 // 建物レベルは対数カーブで算出する:

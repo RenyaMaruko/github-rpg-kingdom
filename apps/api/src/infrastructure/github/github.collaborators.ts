@@ -5,13 +5,28 @@
  * 全リポジトリに参加しているメンバーのユニーク数で表す。コミット実績は問わない。
  * 自分自身も必ず含める。
  *
+ * 人口（人数）に加えて、住人一覧表示のために各メンバーの login と avatarUrl も集約する。
+ * GitHub へのリクエスト数は変えず、既存の collaborators クエリの nodes に avatarUrl を足すだけ。
+ *
  * 取得の流れ:
  * 1. REST `/user/repos` で対象リポジトリを全件列挙する（全年代）
  * 2. GraphQL のエイリアスでリポジトリをバッチ化し、collaborators をまとめて取得する
- * 3. 全 collaborator の login を集約し、ユニークな集合の人数を人口とする
+ * 3. 全 collaborator の login / avatarUrl を集約し、ユニークな集合の人数を人口とする
  */
 
 import { graphqlQuery } from "./github.client";
+
+// 住人1人分（GitHub ユーザー名とアバターURL）。
+export interface CollaboratorMember {
+  login: string;
+  avatarUrl: string;
+}
+
+// 協働メンバー取得の結果。人口（ユニーク人数）と住人リストをまとめて返す。
+export interface CollaboratorResult {
+  population: number;
+  members: CollaboratorMember[];
+}
 
 const GITHUB_API_BASE = "https://api.github.com";
 
@@ -37,7 +52,7 @@ interface RepoRef {
 interface RepositoryNode {
   collaborators: {
     totalCount: number;
-    nodes: Array<{ login: string } | null> | null;
+    nodes: Array<{ login: string; avatarUrl?: string | null } | null> | null;
   } | null;
 }
 
@@ -113,11 +128,12 @@ function chunkRepos(repos: RepoRef[], size: number): RepoRef[][] {
  *
  * 生成されるクエリの形:
  *   {
- *     r0: repository(owner:"x", name:"a"){ collaborators(first:100){ totalCount nodes{ login } } }
+ *     r0: repository(owner:"x", name:"a"){ collaborators(first:100){ totalCount nodes{ login avatarUrl } } }
  *     r1: ...
  *   }
  *
  * owner / name はリポジトリ名に特殊文字が含まれても安全なよう JSON.stringify でエスケープする。
+ * nodes に avatarUrl を加えても1リクエストあたりの取得対象は同じで、リクエスト数は増えない。
  */
 function buildCollaboratorsQuery(batch: RepoRef[]): string {
   const fields = batch.map((repo, index) => {
@@ -125,7 +141,7 @@ function buildCollaboratorsQuery(batch: RepoRef[]): string {
     const name = JSON.stringify(repo.name);
     return (
       `r${index}: repository(owner: ${owner}, name: ${name}) { ` +
-      `collaborators(first: ${COLLABORATORS_PER_REPO}) { totalCount nodes { login } } }`
+      `collaborators(first: ${COLLABORATORS_PER_REPO}) { totalCount nodes { login avatarUrl } } }`
     );
   });
 
@@ -133,16 +149,17 @@ function buildCollaboratorsQuery(batch: RepoRef[]): string {
 }
 
 /**
- * 1バッチ分の collaborators を取得し、login を集合に追加する。
+ * 1バッチ分の collaborators を取得し、login をキーに住人を Map へ追加する。
  *
  * バッチ単位での GraphQL エラー（複雑度制限など）は呼び出し元でフォールバックさせるため、
  * ここでは例外をそのまま投げる。
  * 一部リポジトリの権限不足などで null が返ることがあるため、各エイリアスは安全に読む。
+ * login（小文字）をキーにユニーク化し、avatarUrl もあわせて保持する。
  */
 async function collectCollaboratorsForBatch(
   accessToken: string,
   batch: RepoRef[],
-  logins: Set<string>
+  members: Map<string, CollaboratorMember>
 ): Promise<void> {
   const query = buildCollaboratorsQuery(batch);
 
@@ -152,8 +169,8 @@ async function collectCollaboratorsForBatch(
     query
   );
 
-  // 各リポジトリ（エイリアス）の collaborators から login を集める。
-  // データ構造は data["rN"].collaborators.nodes[].login。
+  // 各リポジトリ（エイリアス）の collaborators から login / avatarUrl を集める。
+  // データ構造は data["rN"].collaborators.nodes[]{ login, avatarUrl }。
   for (let index = 0; index < batch.length; index++) {
     const repo = data[`r${index}`];
     const nodes = repo?.collaborators?.nodes;
@@ -162,7 +179,20 @@ async function collectCollaboratorsForBatch(
     }
     for (const node of nodes) {
       if (node?.login) {
-        logins.add(node.login.toLowerCase());
+        const key = node.login.toLowerCase();
+        // 同一 login は1人として扱う。表示名は元の大文字小文字を尊重する
+        if (!members.has(key)) {
+          members.set(key, {
+            login: node.login,
+            avatarUrl: node.avatarUrl ?? "",
+          });
+        } else {
+          // 既出でも avatarUrl が未取得なら埋める（取りこぼし対策）
+          const existing = members.get(key)!;
+          if (!existing.avatarUrl && node.avatarUrl) {
+            existing.avatarUrl = node.avatarUrl;
+          }
+        }
       }
     }
   }
@@ -178,10 +208,10 @@ async function collectCollaboratorsForBatch(
 async function collectWithFallback(
   accessToken: string,
   batch: RepoRef[],
-  logins: Set<string>
+  members: Map<string, CollaboratorMember>
 ): Promise<void> {
   try {
-    await collectCollaboratorsForBatch(accessToken, batch, logins);
+    await collectCollaboratorsForBatch(accessToken, batch, members);
   } catch (err) {
     // 1件でも失敗するならそのリポジトリは諦める（権限不足等。全体は止めない）
     if (batch.length <= 1) {
@@ -194,43 +224,73 @@ async function collectWithFallback(
 
     // バッチを半分に割って、それぞれ再試行する
     const mid = Math.ceil(batch.length / 2);
-    await collectWithFallback(accessToken, batch.slice(0, mid), logins);
-    await collectWithFallback(accessToken, batch.slice(mid), logins);
+    await collectWithFallback(accessToken, batch.slice(0, mid), members);
+    await collectWithFallback(accessToken, batch.slice(mid), members);
   }
+}
+
+/**
+ * 協働メンバー（collaborator）を「村の住人」として取得する。
+ *
+ * 自分が関わる全リポジトリの collaborators を集約し、ユニークな login の集合を返す。
+ * 各メンバーの avatarUrl も同時に取得する（住人一覧表示用）。
+ * 自分自身（username / selfAvatarUrl）も必ず含める。
+ *
+ * 戻り値は人口（ユニーク人数）と住人リストの両方。
+ * 失敗時でも安全側に倒せるよう、人口は最低 1（自分）を保証する。
+ *
+ * @param selfAvatarUrl 自分のアバターURL（JWT 由来の既知の値）。GitHub への追加取得はしない。
+ */
+export async function fetchCollaboratorMembers(
+  accessToken: string,
+  username: string,
+  selfAvatarUrl: string
+): Promise<CollaboratorResult> {
+  // login（小文字）をキーに住人をユニーク化する Map
+  const members = new Map<string, CollaboratorMember>();
+
+  // 自分自身は必ず含める（人口の定義と一致させる）
+  members.set(username.toLowerCase(), {
+    login: username,
+    avatarUrl: selfAvatarUrl,
+  });
+
+  // 1. 対象リポジトリを全件列挙する
+  const repos = await listAffiliatedRepositories(accessToken);
+
+  // リポジトリがあればバッチに分けて collaborators を取得・集約する
+  if (repos.length > 0) {
+    const batches = chunkRepos(repos, DEFAULT_BATCH_SIZE);
+    for (const batch of batches) {
+      await collectWithFallback(accessToken, batch, members);
+    }
+  }
+
+  // 自分のアバターは GraphQL 側で上書きされていることがあるが、
+  // 既知の selfAvatarUrl を優先して確実に埋めておく
+  const selfKey = username.toLowerCase();
+  const self = members.get(selfKey);
+  if (self && selfAvatarUrl) {
+    self.avatarUrl = selfAvatarUrl;
+  }
+
+  // 3. ユニークな login の数が人口（最低でも自分1人）
+  return {
+    population: members.size,
+    members: Array.from(members.values()),
+  };
 }
 
 /**
  * 協働メンバー（collaborator）のユニーク数を「村の人口」として取得する。
  *
- * 自分が関わる全リポジトリの collaborators を集約し、ユニークな login の数を返す。
- * 自分自身（username）も必ず含める。
- *
- * 失敗時でも安全側に倒せるよう、人口は最低 1（自分）を保証する。
+ * 後方互換のために残している薄いラッパー。内部は fetchCollaboratorMembers に委譲し、
+ * 人口（人数）だけを返す。自分のアバターは人口計算に不要なため空文字で渡す。
  */
 export async function fetchCollaboratorPopulation(
   accessToken: string,
   username: string
 ): Promise<number> {
-  // login の集合。大文字小文字を無視して重複を排除するため小文字で揃える
-  const logins = new Set<string>();
-
-  // 自分自身は必ず含める
-  logins.add(username.toLowerCase());
-
-  // 1. 対象リポジトリを全件列挙する
-  const repos = await listAffiliatedRepositories(accessToken);
-
-  // リポジトリが無ければ自分のみ（人口1）
-  if (repos.length === 0) {
-    return logins.size;
-  }
-
-  // 2. バッチに分けて collaborators を取得・集約する
-  const batches = chunkRepos(repos, DEFAULT_BATCH_SIZE);
-  for (const batch of batches) {
-    await collectWithFallback(accessToken, batch, logins);
-  }
-
-  // 3. ユニークな login の数が人口（最低でも自分1人）
-  return logins.size;
+  const result = await fetchCollaboratorMembers(accessToken, username, "");
+  return result.population;
 }

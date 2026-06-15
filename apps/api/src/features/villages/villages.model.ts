@@ -7,7 +7,7 @@
  */
 
 import type { ActivitySummary } from "@github-rpg/shared";
-import type { BuildingLevels } from "@github-rpg/shared";
+import type { BuildingLevels, VillageMember } from "@github-rpg/shared";
 import {
   BUILDING_LEVEL_SCALE,
   VILLAGE_LEVEL_DIVISOR,
@@ -124,6 +124,49 @@ export function normalizePopulation(population: number): number {
  */
 export function generateVillageName(username: string): string {
   return `${username}\u738B\u56FD`; // username王国
+}
+
+// ============================================================
+// 村の住人（collaborator）の整形
+// ============================================================
+
+// 住人の生データ（DB 由来）の最小形。login と avatarUrl を持つ。
+export interface RawVillageMember {
+  login: string;
+  avatarUrl: string;
+}
+
+/**
+ * 住人リストに「自分自身か」フラグを付け、自分を先頭に並べ替える純粋関数。
+ *
+ * - login の大文字小文字を無視して selfLogin と比較し isSelf を決める
+ * - 自分自身は必ず先頭に置く（一覧で「あなた」を目立たせるため）
+ * - 自分以外は入力順（呼び出し元で login 昇順ソート済み想定）を保つ安定ソート
+ *
+ * DB アクセスや副作用は持たない。
+ */
+export function markAndSortVillageMembers(
+  rawMembers: RawVillageMember[],
+  selfLogin: string
+): VillageMember[] {
+  const normalizedSelf = selfLogin.toLowerCase();
+
+  // 各住人に isSelf を付与する
+  const marked: VillageMember[] = rawMembers.map((m) => ({
+    login: m.login,
+    avatarUrl: m.avatarUrl,
+    isSelf: m.login.toLowerCase() === normalizedSelf,
+  }));
+
+  // 自分を先頭に。それ以外は元の順序を維持する（安定ソート）
+  return marked
+    .map((member, index) => ({ member, index }))
+    .sort((a, b) => {
+      if (a.member.isSelf && !b.member.isSelf) return -1;
+      if (!a.member.isSelf && b.member.isSelf) return 1;
+      return a.index - b.index;
+    })
+    .map(({ member }) => member);
 }
 
 // ============================================================
