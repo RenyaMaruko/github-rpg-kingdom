@@ -26,17 +26,8 @@ export function AuthCallbackPage() {
   }, [navigate]);
 
   return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        minHeight: "100vh",
-        backgroundColor: "#eceef0",
-        fontFamily: "'Noto Sans JP', system-ui, sans-serif",
-      }}
-    >
-      <p style={{ color: "#4a5663", fontSize: "14px" }}>認証処理中...</p>
+    <div className="flex min-h-screen items-center justify-center bg-bg font-sans">
+      <p className="text-md text-ink-soft">認証処理中...</p>
     </div>
   );
 }

@@ -11,67 +11,18 @@ export function LoginPage() {
   };
 
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        minHeight: "100vh",
-        backgroundColor: "#eceef0",
-        fontFamily: "'Noto Sans JP', system-ui, sans-serif",
-      }}
-    >
-      <div
-        style={{
-          backgroundColor: "#ffffff",
-          border: "1px solid #e9ebee",
-          borderRadius: "14px",
-          padding: "40px",
-          boxShadow:
-            "0 1px 2px rgba(28,40,52,.05), 0 6px 20px rgba(28,40,52,.05)",
-          textAlign: "center",
-          maxWidth: "400px",
-          width: "90%",
-        }}
-      >
-        <h1
-          style={{
-            fontSize: "23px",
-            fontWeight: 900,
-            color: "#2c3744",
-            marginBottom: "8px",
-          }}
-        >
+    <div className="flex min-h-screen flex-col items-center justify-center bg-bg font-sans">
+      <div className="w-[90%] max-w-[400px] rounded-card border border-line bg-card p-[40px] text-center shadow-card">
+        <h1 className="mb-[8px] text-2xl font-black text-ink">
           GitHub RPG Kingdom
         </h1>
-        <p
-          style={{
-            fontSize: "13px",
-            color: "#4a5663",
-            marginBottom: "32px",
-          }}
-        >
+        <p className="mb-[32px] text-base text-ink-soft">
           GitHub の活動を RPG として可視化しよう
         </p>
         <button
           onClick={handleLogin}
           data-testid="github-login-button"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "8px",
-            backgroundColor: "#f7f1e3",
-            border: "1px solid #e3d3a8",
-            borderRadius: "9px",
-            padding: "12px 24px",
-            fontSize: "14px",
-            fontWeight: 700,
-            color: "#876f38",
-            cursor: "pointer",
-            width: "100%",
-          }}
+          className="inline-flex w-full cursor-pointer items-center justify-center gap-[8px] rounded-md border border-cream-line bg-cream-soft px-space-10 py-space-4 text-md font-bold text-[#876f38]"
         >
           <svg
             width="20"
