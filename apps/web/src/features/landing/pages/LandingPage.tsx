@@ -100,43 +100,12 @@ export function LandingPage() {
   };
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        backgroundColor: "#eceef0",
-        fontFamily: "'Noto Sans JP', system-ui, sans-serif",
-      }}
-    >
+    <div className="min-h-screen bg-bg font-sans">
       {/* ヒーローセクション */}
-      <header
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "80px 24px 60px",
-          textAlign: "center",
-        }}
-      >
+      <header className="flex flex-col items-center justify-center px-space-10 pt-[80px] pb-[60px] text-center">
         {/* ロゴアイコン */}
-        <div
-          style={{
-            width: "64px",
-            height: "64px",
-            borderRadius: "16px",
-            background: "linear-gradient(160deg, #3d4f60, #26323e)",
-            display: "grid",
-            placeItems: "center",
-            border: "1px solid #4a5d6e",
-            marginBottom: "24px",
-          }}
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="#e9d9a6"
-            width="36"
-            height="36"
-          >
+        <div className="grid place-items-center w-16 h-16 mb-space-10 rounded-2xl border border-[#4a5d6e] bg-[linear-gradient(160deg,#3d4f60,#26323e)]">
+          <svg viewBox="0 0 24 24" fill="#e9d9a6" width="36" height="36">
             <path d="M5 21V9l7-5 7 5v12h-5v-6h-4v6H5z" />
             <path d="M12 2l1.2 2.2L12 5l-1.2-.8L12 2z" />
           </svg>
@@ -144,26 +113,13 @@ export function LandingPage() {
 
         <h1
           data-testid="landing-title"
-          style={{
-            fontSize: "34px",
-            fontWeight: 900,
-            color: "#2c3744",
-            lineHeight: 1.2,
-            margin: "0 0 12px 0",
-            letterSpacing: "0.3px",
-          }}
+          className="mb-space-4 text-4xl font-black leading-[1.2] tracking-[0.3px] text-ink"
         >
           GitHub RPG Kingdom
         </h1>
         <p
           data-testid="landing-description"
-          style={{
-            fontSize: "16px",
-            color: "#4a5663",
-            maxWidth: "520px",
-            lineHeight: 1.6,
-            margin: "0 0 40px 0",
-          }}
+          className="mb-[40px] max-w-[520px] text-[16px] leading-[1.6] text-ink-soft"
         >
           GitHub の活動が RPG になる。
           <br />
@@ -173,34 +129,7 @@ export function LandingPage() {
         <button
           onClick={handleLogin}
           data-testid="landing-login-button"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "10px",
-            backgroundColor: "#f7f1e3",
-            border: "1px solid #e3d3a8",
-            borderRadius: "12px",
-            padding: "14px 32px",
-            fontSize: "16px",
-            fontWeight: 700,
-            color: "#876f38",
-            cursor: "pointer",
-            fontFamily: "'Noto Sans JP', system-ui, sans-serif",
-            transition: "background-color 0.15s ease, box-shadow 0.15s ease",
-            boxShadow:
-              "0 1px 2px rgba(28,40,52,.05), 0 6px 20px rgba(28,40,52,.05)",
-          }}
-          onMouseEnter={(e) => {
-            (e.target as HTMLButtonElement).style.backgroundColor = "#f1e8d2";
-            (e.target as HTMLButtonElement).style.boxShadow =
-              "0 4px 14px rgba(0,0,0,.14)";
-          }}
-          onMouseLeave={(e) => {
-            (e.target as HTMLButtonElement).style.backgroundColor = "#f7f1e3";
-            (e.target as HTMLButtonElement).style.boxShadow =
-              "0 1px 2px rgba(28,40,52,.05), 0 6px 20px rgba(28,40,52,.05)";
-          }}
+          className="inline-flex items-center justify-center gap-[10px] cursor-pointer rounded-xl border border-cream-line bg-cream-soft px-[32px] py-space-5 text-[16px] font-bold text-[#876f38] shadow-card transition-[background-color,box-shadow] duration-fast ease-in-out hover:bg-[#f1e8d2] hover:shadow-hover"
         >
           <svg width="20" height="20" viewBox="0 0 16 16" fill="#876f38">
             <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
@@ -210,67 +139,18 @@ export function LandingPage() {
       </header>
 
       {/* 特徴セクション */}
-      <section
-        style={{
-          maxWidth: "960px",
-          margin: "0 auto",
-          padding: "0 24px 60px",
-        }}
-      >
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-            gap: "18px",
-          }}
-        >
+      <section className="mx-auto max-w-[960px] px-space-10 pb-[60px]">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-space-7">
           {FEATURES.map((feat, i) => (
             <div
               key={i}
-              style={{
-                backgroundColor: "#ffffff",
-                border: "1px solid #e9ebee",
-                borderRadius: "14px",
-                padding: "24px 18px",
-                boxShadow:
-                  "0 1px 2px rgba(28,40,52,.05), 0 6px 20px rgba(28,40,52,.05)",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "flex-start",
-                gap: "12px",
-              }}
+              className="flex flex-col items-start gap-space-4 rounded-card border border-line bg-card px-space-7 py-space-10 shadow-card"
             >
-              <div
-                style={{
-                  width: "48px",
-                  height: "48px",
-                  borderRadius: "12px",
-                  backgroundColor: "#f4f6f8",
-                  border: "1px solid #e9ebee",
-                  display: "grid",
-                  placeItems: "center",
-                }}
-              >
+              <div className="grid place-items-center w-12 h-12 rounded-xl border border-line bg-[#f4f6f8]">
                 {feat.icon}
               </div>
-              <h3
-                style={{
-                  fontSize: "15px",
-                  fontWeight: 700,
-                  color: "#2c3744",
-                  margin: 0,
-                }}
-              >
-                {feat.title}
-              </h3>
-              <p
-                style={{
-                  fontSize: "13px",
-                  color: "#4a5663",
-                  lineHeight: 1.55,
-                  margin: 0,
-                }}
-              >
+              <h3 className="text-lg font-bold text-ink">{feat.title}</h3>
+              <p className="text-base leading-[1.55] text-ink-soft">
                 {feat.description}
               </p>
             </div>
@@ -279,14 +159,7 @@ export function LandingPage() {
       </section>
 
       {/* フッター */}
-      <footer
-        style={{
-          textAlign: "center",
-          padding: "24px",
-          color: "#919ba6",
-          fontSize: "12px",
-        }}
-      >
+      <footer className="px-space-10 py-space-10 text-center text-[12px] text-muted">
         GitHub RPG Kingdom - Turn your code into an adventure
       </footer>
     </div>
