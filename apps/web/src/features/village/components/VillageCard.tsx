@@ -1,15 +1,31 @@
+import { useNavigate } from "@tanstack/react-router";
 import type { Village } from "@github-rpg/shared";
 import { BUILDING_DISPLAY_NAMES_JA } from "@github-rpg/shared";
 import type { BuildingType } from "@github-rpg/shared";
+import { useVillageMembers } from "../hooks/useVillageMembers";
 
 interface VillageCardProps {
   village: Village;
 }
 
 /**
- * 村の名前・レベル・人口、および各建物のレベルを表示する村カードコンポーネント。
+ * 村の名前・レベル・住人、および各建物のレベルを表示する村カードコンポーネント。
+ * 住人チップは「村の様子」画面ヘッダーの人口チップと見た目を揃えており、
+ * クリックで住人一覧（/village/members）へ遷移できる。
  */
 export function VillageCard({ village }: VillageCardProps) {
+  const navigate = useNavigate();
+
+  // 住人チップのアバタースタック用に住人一覧を取得（ログイン後画面なので有効化）
+  const { data: members } = useVillageMembers(true);
+  // アバタースタックに表示する住人（先頭3人）。ローディング中は空配列
+  const stackedMembers = (members ?? []).slice(0, 3);
+
+  // 住人一覧画面へ遷移する（住人チップから）
+  const handleViewMembers = () => {
+    navigate({ to: "/village/members" });
+  };
+
   // 表示する建物を種別とレベルの配列にまとめる
   const buildings: Array<{ type: BuildingType; level: number }> = [
     { type: "smithy", level: village.smithyLevel },
@@ -50,39 +66,89 @@ export function VillageCard({ village }: VillageCardProps) {
         </div>
       </div>
 
-      {/* 人口 */}
-      <div
-        data-testid="village-population"
-        className="flex items-center gap-space-2 mb-space-5 py-[8px] px-space-4 bg-cream-soft rounded-md border border-cream-line"
+      {/* 住人チップ: クリックで住人一覧へ遷移。
+          「村の様子」画面ヘッダーの人口チップと見た目を揃え、
+          住人アバターのスタック・「住人」ラベル・人数・矢印で構成する */}
+      <button
+        type="button"
+        onClick={handleViewMembers}
+        data-testid="village-members-link"
+        title="住人一覧を見る"
+        className="group flex items-center gap-space-3 w-full mb-space-5 py-[8px] px-space-4 bg-card border border-line rounded-md cursor-pointer text-left transition-colors duration-fast hover:bg-cream-soft hover:border-cream-line"
       >
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 16 16"
-          fill="none"
-          className="shrink-0"
-        >
-          <circle cx="8" cy="5" r="3" fill="#876f38" opacity="0.6" />
-          <path
-            d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6"
-            stroke="#876f38"
-            strokeWidth="1.5"
-            fill="none"
-            opacity="0.6"
-          />
-        </svg>
-        <span className="text-[12px] text-[#876f38] font-bold">人口</span>
-        <span
-          data-testid="village-population-value"
-          className="ml-auto font-num [font-feature-settings:'tnum'] text-xl font-black text-[#876f38]"
-        >
-          {village.population.toLocaleString()}
-          {/* 人口は「N人」表記。単位の「人」だけ本文フォントで小さく添える */}
-          <span className="font-sans text-[12px] font-bold ml-[2px]">
-            {"人"}
+        {/* アバタースタック: 先頭3人を白枠付きの円で少し重ねて表示する */}
+        <span className="flex items-center shrink-0">
+          {stackedMembers.length > 0 ? (
+            stackedMembers.map((member, index) =>
+              member.avatarUrl ? (
+                <img
+                  key={member.login}
+                  src={member.avatarUrl}
+                  alt={member.login}
+                  loading="lazy"
+                  className={`w-[26px] h-[26px] rounded-full object-cover ring-2 ring-card group-hover:ring-cream-soft transition-[box-shadow] duration-fast ${
+                    index > 0 ? "-ml-[8px]" : ""
+                  }`}
+                />
+              ) : (
+                // アバターURLが無い住人は背景色のみのプレースホルダー円にフォールバック
+                <span
+                  key={member.login}
+                  aria-label={member.login}
+                  className={`w-[26px] h-[26px] rounded-full bg-cream-soft ring-2 ring-card group-hover:ring-cream-soft transition-[box-shadow] duration-fast ${
+                    index > 0 ? "-ml-[8px]" : ""
+                  }`}
+                />
+              ),
+            )
+          ) : (
+            // 住人ロード中はアイコンのプレースホルダー円を1つ置いて高さを保つ
+            <span className="flex items-center justify-center w-[26px] h-[26px] rounded-full bg-cream-soft text-[#876f38] ring-2 ring-card">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                width="14"
+                height="14"
+              >
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+              </svg>
+            </span>
+          )}
+        </span>
+
+        {/* 「住人」ラベル＋人数（人口は village.population を正とする） */}
+        <span className="flex flex-col gap-[1px]">
+          <span className="text-sm font-bold text-muted leading-[1.1] group-hover:text-[#876f38] transition-colors duration-fast">
+            住人
+          </span>
+          <span
+            data-testid="village-population-value"
+            className="font-num [font-feature-settings:'tnum'] text-[17px] font-black text-ink leading-[1.1]"
+          >
+            {village.population.toLocaleString()}
           </span>
         </span>
-      </div>
+
+        {/* 右端の矢印: ホバーで少し右に動かしリンク感を出す */}
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          width="14"
+          height="14"
+          className="ml-auto shrink-0 text-muted transition-transform duration-fast group-hover:translate-x-[2px] group-hover:text-[#876f38]"
+        >
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+      </button>
 
       {/* 建物一覧 */}
       <div className="flex flex-col gap-space-3">

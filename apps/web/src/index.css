@@ -342,63 +342,8 @@ body {
    値は /docs/design-tokens.md のトークンに準拠
    ============================================================ */
 
-/* ---- Village header ---- */
-.village-head {
-  display: flex;
-  align-items: center;
-  gap: 12px; /* Space 4 */
-  margin-bottom: 18px; /* Space 7 */
-  flex-wrap: wrap;
-}
-
-.village-title {
-  font-size: 23px; /* 2XL: ダッシュボード見出し */
-  font-weight: 900;
-  letter-spacing: 0.3px;
-  display: flex;
-  align-items: center;
-  gap: 9px; /* Space 3 */
-  margin: 0;
-  color: #2c3744; /* Ink */
-}
-
-.village-name {
-  color: #919ba6; /* Muted */
-  font-size: 13px; /* Base */
-  font-weight: 500;
-}
-
-/* 村レベル・人口チップ群（村名のすぐ隣に置き、視線に入りやすくする） */
-.village-stats {
-  display: flex;
-  align-items: stretch;
-  gap: 9px; /* Space 3 */
-  flex-wrap: wrap;
-}
-
-.village-stat-chip {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  background: #f7f1e3; /* Cream Soft */
-  border: 1px solid #e3d3a8; /* Cream Line */
-  border-radius: 10px;
-  padding: 7px 13px; /* Space 7 相当の横, 小さめ縦 */
-}
-
-.village-stat-key {
-  font-size: 11px; /* SM */
-  color: #8a7338;
-  font-weight: 700;
-  line-height: 1.1;
-}
-
-.village-stat-val {
-  font-size: 16px;
-  color: #7a5f2a;
-  font-weight: 900;
-  line-height: 1.2;
-}
+/* ヘッダー（タイトル + 村名 + 村レベル/人口チップ）は VillagePage 側で
+   Tailwind ユーティリティにより構築している（ダッシュボードヘッダーと同方針）。 */
 
 /* ---- Village main grid: map(1fr) + detail(322px) ---- */
 .village-grid {
@@ -633,8 +578,5 @@ body {
   .village-bld-plate {
     font-size: 11px;
     padding: 2px 8px;
-  }
-  .village-stats {
-    width: 100%;
   }
 }
