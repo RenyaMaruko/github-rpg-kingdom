@@ -50,7 +50,11 @@ export async function getCharacter(
  * 処理の流れ:
  * 1. サマリー + OSS データから ActivityInput を組み立てる
  * 2. Model 層（純粋関数）を呼んでキャラクターデータを計算する
- * 3. Repository 層を通して DB に保存する
+ * 3. Repository 層を通して DB に保存する（連続日数 streak も合わせて保存）
+ *
+ * streak（連続コントリビューション日数）は activities feature が算出した値を
+ * コンポジションルート（app.ts）から渡してもらう。
+ * 全ユーザーのランキングで毎回計算すると重いため、ここで characters に保存しておく。
  */
 export async function generateOrUpdateCharacter(
   userId: string,
@@ -60,7 +64,8 @@ export async function generateOrUpdateCharacter(
     totalPRsMerged: number;
     totalReviews: number;
     totalIssues: number;
-  }
+  },
+  streak = 0
 ): Promise<Character> {
   // OSS コントリビューション件数を Repository から取得
   const ossContributions = await getOssContributionCount(userId);
@@ -74,10 +79,11 @@ export async function generateOrUpdateCharacter(
   // 純粋な Model 関数でキャラクターデータを計算
   const characterData = generateCharacterData(input);
 
-  // DB に保存
+  // DB に保存（算出済みの streak も合わせて永続化する）
   const row = await upsertCharacter({
     userId,
     ...characterData,
+    streak,
   });
 
   // DB 行をレスポンス用のキャラクター型に変換

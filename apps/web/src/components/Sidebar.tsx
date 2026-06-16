@@ -40,7 +40,7 @@ interface NavItem {
   label: string;
   path: string;
   /** 遷移先パス。未実装画面は undefined（プレースホルダー）。 */
-  to?: "/dashboard" | "/village";
+  to?: "/dashboard" | "/village" | "/ranking";
 }
 
 // サイドバーのナビ項目定義（ラベル・アイコンの SVG パス・遷移先）
@@ -76,6 +76,7 @@ const NAV_ITEMS: NavItem[] = [
     key: "rank",
     label: "ランキング",
     path: "M4 20V10M10 20V4M16 20v-8M22 20H2",
+    to: "/ranking",
   },
   {
     key: "guild",

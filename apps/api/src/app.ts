@@ -4,8 +4,10 @@ import { logger } from "hono/logger";
 import { authRoute } from "./features/auth/auth.route";
 import { usersRoute } from "./features/users/users.route";
 import { createActivitiesRoute } from "./features/activities/activities.route";
+import { getUserStreak } from "./features/activities/activities.service";
 import { charactersRoute } from "./features/characters/characters.route";
 import { generateOrUpdateCharacter } from "./features/characters/characters.service";
+import { rankingRoute } from "./features/ranking/ranking.route";
 import { villagesRoute } from "./features/villages/villages.route";
 import {
   generateOrUpdateVillage,
@@ -42,7 +44,11 @@ export function createApp() {
   // activities feature から他 feature を直接 import しないようにする。
   // 同期完了後にキャラクターと村の両方を生成・更新する。
   const activitiesRoute = createActivitiesRoute(async (userId, username, summary) => {
-    await generateOrUpdateCharacter(userId, summary);
+    // 連続日数（streak）は activities feature が算出した値を取得し、
+    // キャラクター生成時に characters テーブルへ保存する。
+    // ランキングで毎回計算しなくて済むよう、ここで一度だけ求めて永続化する。
+    const streak = await getUserStreak(userId);
+    await generateOrUpdateCharacter(userId, summary, streak);
 
     // 村の人口は「協働メンバーのユニーク数」、住人一覧はその login + avatar。
     // GitHub API（collaborators）から人口と住人リストをまとめて取得する。
@@ -79,7 +85,8 @@ export function createApp() {
     .route("/users", usersRoute)
     .route("/activities", activitiesRoute)
     .route("/characters", charactersRoute)
-    .route("/villages", villagesRoute);
+    .route("/villages", villagesRoute)
+    .route("/rankings", rankingRoute);
 
   return routes;
 }

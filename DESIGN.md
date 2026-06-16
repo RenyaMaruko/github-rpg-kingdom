@@ -11,6 +11,7 @@ UI/デザインに関わるコード変更時は、必ず以下の2つを参照�
 |---|---|
 | ダッシュボード | `/docs/design-references/dashboard.html` |
 | 村の様子 | `/docs/design-references/village.html` |
+| ランキング | `/docs/design-references/ranking.html` |
 
 > 今後、画面が増えるたびに対応する参考デザインを `/docs/design-references/` に追加していく。新しい画面を実装する際は、この一覧と `design-references/` 配下を確認すること。
 

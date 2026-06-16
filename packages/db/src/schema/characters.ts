@@ -16,6 +16,9 @@ export const characters = pgTable("characters", {
   attack: integer("attack").notNull().default(0),
   intelligence: integer("intelligence").notNull().default(0),
   dexterity: integer("dexterity").notNull().default(0),
+  // 連続コントリビューション日数（ストリーク）。
+  // 毎回計算すると重いため、同期完了時に算出した値をここに保存する
+  streak: integer("streak").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });

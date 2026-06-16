@@ -16,6 +16,7 @@ interface CharacterRow {
   attack: number;
   intelligence: number;
   dexterity: number;
+  streak: number;
   created_at: Date;
   updated_at: Date;
 }
@@ -27,7 +28,7 @@ export async function findCharacterByUserId(
   userId: string
 ): Promise<CharacterRow | null> {
   const result = await db.execute(sql`
-    SELECT id, user_id, level, job, total_exp, hp, attack, intelligence, dexterity, created_at, updated_at
+    SELECT id, user_id, level, job, total_exp, hp, attack, intelligence, dexterity, streak, created_at, updated_at
     FROM characters
     WHERE user_id = ${userId}
     LIMIT 1
@@ -50,10 +51,11 @@ export async function upsertCharacter(params: {
   attack: number;
   intelligence: number;
   dexterity: number;
+  streak: number;
 }): Promise<CharacterRow> {
   const result = await db.execute(sql`
-    INSERT INTO characters (user_id, level, job, total_exp, hp, attack, intelligence, dexterity)
-    VALUES (${params.userId}, ${params.level}, ${params.job}, ${params.totalExp}, ${params.hp}, ${params.attack}, ${params.intelligence}, ${params.dexterity})
+    INSERT INTO characters (user_id, level, job, total_exp, hp, attack, intelligence, dexterity, streak)
+    VALUES (${params.userId}, ${params.level}, ${params.job}, ${params.totalExp}, ${params.hp}, ${params.attack}, ${params.intelligence}, ${params.dexterity}, ${params.streak})
     ON CONFLICT (user_id) DO UPDATE SET
       level = EXCLUDED.level,
       job = EXCLUDED.job,
@@ -62,8 +64,9 @@ export async function upsertCharacter(params: {
       attack = EXCLUDED.attack,
       intelligence = EXCLUDED.intelligence,
       dexterity = EXCLUDED.dexterity,
+      streak = EXCLUDED.streak,
       updated_at = NOW()
-    RETURNING id, user_id, level, job, total_exp, hp, attack, intelligence, dexterity, created_at, updated_at
+    RETURNING id, user_id, level, job, total_exp, hp, attack, intelligence, dexterity, streak, created_at, updated_at
   `);
 
   const rows = result as unknown as CharacterRow[];
