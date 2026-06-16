@@ -167,7 +167,7 @@ export function VillagePage() {
                 onClick={handleViewMembers}
                 data-testid="village-population-link"
                 title="住人一覧を見る"
-                className="group flex items-center gap-space-3 bg-card border border-line rounded-lg py-space-2 px-space-5 cursor-pointer text-left transition-colors duration-fast hover:bg-cream-soft hover:border-cream-line"
+                className="group flex items-center gap-space-3 bg-card border border-cream-line rounded-lg py-space-2 px-space-5 cursor-pointer text-left transition-colors duration-fast hover:bg-cream-soft"
               >
                 {/* アバタースタック: 先頭3人を白枠付きの円で少し重ねて表示する */}
                 <span className="flex items-center shrink-0">

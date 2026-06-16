@@ -74,7 +74,7 @@ export function VillageCard({ village }: VillageCardProps) {
         onClick={handleViewMembers}
         data-testid="village-members-link"
         title="住人一覧を見る"
-        className="group flex items-center gap-space-3 w-full mb-space-5 py-[8px] px-space-4 bg-card border border-line rounded-md cursor-pointer text-left transition-colors duration-fast hover:bg-cream-soft hover:border-cream-line"
+        className="group inline-flex self-start items-center gap-space-3 mb-space-5 py-[8px] px-space-4 bg-card border border-cream-line rounded-md cursor-pointer text-left transition-colors duration-fast hover:bg-cream-soft"
       >
         {/* アバタースタック: 先頭3人を白枠付きの円で少し重ねて表示する */}
         <span className="flex items-center shrink-0">
@@ -144,7 +144,7 @@ export function VillageCard({ village }: VillageCardProps) {
           strokeLinejoin="round"
           width="14"
           height="14"
-          className="ml-auto shrink-0 text-muted transition-transform duration-fast group-hover:translate-x-[2px] group-hover:text-[#876f38]"
+          className="shrink-0 text-muted transition-transform duration-fast group-hover:translate-x-[2px] group-hover:text-[#876f38]"
         >
           <path d="M9 6l6 6-6 6" />
         </svg>
