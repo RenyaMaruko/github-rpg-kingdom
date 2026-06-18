@@ -37,6 +37,7 @@ export async function getCharacter(
     attack: row.attack,
     intelligence: row.intelligence,
     dexterity: row.dexterity,
+    updatedAt: new Date(row.updated_at).toISOString(),
   };
 }
 
@@ -97,5 +98,6 @@ export async function generateOrUpdateCharacter(
     attack: row.attack,
     intelligence: row.intelligence,
     dexterity: row.dexterity,
+    updatedAt: new Date(row.updated_at).toISOString(),
   };
 }

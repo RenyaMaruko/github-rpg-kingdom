@@ -12,6 +12,7 @@ const mockCharacter: Character = {
   attack: 78,
   intelligence: 120,
   dexterity: 54,
+  updatedAt: "2026-06-18T00:00:00.000Z",
 };
 
 const mockVillage: Village = {

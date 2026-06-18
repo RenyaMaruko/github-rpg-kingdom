@@ -91,20 +91,26 @@ export function DashboardPage() {
   }
 
   // データ取得中は同期/ローディングのオーバーレイを表示する
-  const showSyncingState = isSyncCheckLoading || isSyncing;
+  // 更新ボタン押下中（isRefreshing）も初回同期と同じ読み込み画面を出す
+  const showSyncingState = isSyncCheckLoading || isSyncing || isRefreshing;
   const showErrorState = isError;
   // 同期完了後、キャラクター/村のデータが届くまではデータ読み込み中を表示する
   const showDataLoading = isCompleted && (isCharLoading || isVillLoading);
 
-  // 最終更新時刻を整形する
-  const lastUpdated = new Date().toLocaleDateString("ja-JP", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }) + " " + new Date().toLocaleTimeString("ja-JP", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  // 最終同期時刻を整形する（キャラクターの updatedAt = 最後に GitHub と同期した時刻）。
+  // 同期するたびに DB 側で更新されるため、現在時刻ではなく実際の同期時刻を表示する。
+  const lastUpdated = character
+    ? new Date(character.updatedAt).toLocaleDateString("ja-JP", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }) +
+      " " +
+      new Date(character.updatedAt).toLocaleTimeString("ja-JP", {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "—";
 
   return (
     <div className="app-shell font-sans antialiased leading-[1.45]">

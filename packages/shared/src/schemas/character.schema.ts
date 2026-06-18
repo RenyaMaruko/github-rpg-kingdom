@@ -49,6 +49,8 @@ export const CharacterSchema = z.object({
   attack: z.number(),
   intelligence: z.number(),
   dexterity: z.number(),
+  // 最終同期時刻（ISO文字列）。同期のたびに DB の updated_at が更新される
+  updatedAt: z.string(),
 });
 
 export type Character = z.infer<typeof CharacterSchema>;
