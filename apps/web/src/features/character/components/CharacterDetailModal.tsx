@@ -115,10 +115,10 @@ export function CharacterDetailModal({
   ];
 
   return (
-    // オーバーレイ（クリックで閉じる）
+    // オーバーレイ（クリックで閉じる）。暗幕で発光させず、暖色の柔らかいトーン（overlayトークン）で軽くぼかす
     <div
       data-testid="character-detail-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center p-space-5 bg-[rgba(20,28,36,0.55)]"
+      className="fixed inset-0 z-50 flex items-center justify-center p-space-5 bg-overlay backdrop-blur-[2px]"
       onClick={onClose}
     >
       {/* モーダル本体（クリックの伝播を止める） */}
@@ -127,7 +127,7 @@ export function CharacterDetailModal({
         aria-modal="true"
         aria-label="キャラクター詳細"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[440px] max-h-[88vh] overflow-y-auto bg-card rounded-card shadow-card border border-line"
+        className="w-full max-w-[600px] max-h-[90vh] overflow-y-auto bg-card rounded-card shadow-card border border-line"
       >
         {/* ヘッダー: 立ち絵 + 職業/レベル + 閉じる */}
         <div className="flex items-center gap-space-4 p-space-6 border-b border-line">
@@ -157,7 +157,7 @@ export function CharacterDetailModal({
             data-testid="character-detail-close"
             onClick={onClose}
             aria-label="閉じる"
-            className="flex-none w-8 h-8 grid place-items-center rounded-md text-muted hover:bg-[#f0f2f4] hover:text-ink transition-colors duration-fast"
+            className="flex-none w-8 h-8 grid place-items-center rounded-md text-muted hover:bg-line-soft hover:text-ink transition-colors duration-fast"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" width="18" height="18">
               <path d="M6 6l12 12M18 6L6 18" />
@@ -195,7 +195,7 @@ export function CharacterDetailModal({
                   </div>
                 ))}
                 {/* 合計 EXP と次レベルまでの残り */}
-                <div className="flex items-center justify-between px-space-4 py-space-3 bg-[#fafbfc] border-t border-line">
+                <div className="flex items-center justify-between px-space-4 py-space-3 bg-line-soft border-t border-line">
                   <span className="font-bold text-ink">合計EXP</span>
                   <span className="font-num [font-feature-settings:'tnum'] font-black text-ink">
                     {character.totalExp.toLocaleString()}

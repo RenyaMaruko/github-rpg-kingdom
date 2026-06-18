@@ -76,6 +76,9 @@ export default {
           soft: "#f1f2f4", // 軽いボーダー
         },
 
+        // Overlay Colors（モーダル背面の幕。暖色・柔らかい半透明で発光させない）
+        overlay: "rgba(60, 50, 36, 0.28)",
+
         // Contribution Graph Colors
         contrib: {
           0: "#ebedf0", // 活動なし
