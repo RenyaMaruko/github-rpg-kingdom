@@ -12,7 +12,6 @@ import { ShareButton } from "../../share";
 import { Sidebar, MobileHeader } from "../../../components";
 import { ActivitySummary } from "../components/ActivitySummary";
 import { ContributionGraph } from "../components/ContributionGraph";
-import { QuickActions } from "../components/QuickActions";
 import { RecentActivities } from "../components/RecentActivities";
 import { useRecentActivities } from "../hooks/useRecentActivities";
 
@@ -262,7 +261,9 @@ export function DashboardPage() {
                 {/* ダッシュボードのメイングリッド: キャラクターカード + 右カラム（レスポンシブ） */}
                 <div className="dash-grid">
                   {/* キャラクターカード */}
-                  {character && <CharacterCard character={character} />}
+                  {character && (
+                    <CharacterCard character={character} summary={summary ?? null} />
+                  )}
 
                   {/* キャラクターデータが無い場合はプレースホルダーを表示する */}
                   {!character && !charError && (
@@ -298,13 +299,10 @@ export function DashboardPage() {
                       />
                     )}
 
-                    {/* 下段グリッド: 最近の活動(1fr) + クイックアクション(270px) */}
-                    <div className="bot-grid">
-                      <RecentActivities
-                        activities={recentData?.activities ?? []}
-                      />
-                      <QuickActions />
-                    </div>
+                    {/* 最近の活動（全幅） */}
+                    <RecentActivities
+                      activities={recentData?.activities ?? []}
+                    />
                   </div>
                 </div>
               </>

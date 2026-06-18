@@ -1,25 +1,32 @@
-import type { Character } from "@github-rpg/shared";
-import { JOB_DISPLAY_NAMES_JA, LEVEL_CONSTANTS } from "@github-rpg/shared";
+import { useState } from "react";
+import type { Character, ActivitySummary } from "@github-rpg/shared";
+import { JOB_DISPLAY_NAMES_JA } from "@github-rpg/shared";
+import { getLevelProgress } from "../utils/exp";
+import { CharacterDetailModal } from "./CharacterDetailModal";
 
 interface CharacterCardProps {
   character: Character;
+  /** キャラクター詳細モーダルで内訳を表示するための活動サマリー（取得前は null）。 */
+  summary?: ActivitySummary | null;
 }
 
 /**
  * キャラクターのレベル・職業・ステータスを表示するカードコンポーネント。
  * デザインモックのレイアウトに合わせ、日本語ラベルで描画する。
+ * 「キャラクター詳細」ボタンで、GitHub活動の内訳を見せるモーダルを開く。
  */
-export function CharacterCard({ character }: CharacterCardProps) {
+export function CharacterCard({ character, summary }: CharacterCardProps) {
   // 職業の英語キーを日本語表示名に変換（未定義なら元のキーをそのまま使う）
   const jobDisplayName = JOB_DISPLAY_NAMES_JA[character.job] || character.job;
 
+  // キャラクター詳細モーダルの開閉状態（UI状態のみ）
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
+
   // EXP バーの進捗（現レベル内で次レベルまでどれだけ進んだか）を算出する
-  const currentExp = character.totalExp;
-  const expForNextLevel = estimateExpForLevel(character.level + 1);
-  const expForCurrentLevel = estimateExpForLevel(character.level);
-  const expInLevel = currentExp - expForCurrentLevel;
-  const expNeeded = expForNextLevel - expForCurrentLevel;
-  const expProgress = expNeeded > 0 ? Math.min(1, Math.max(0, expInLevel / expNeeded)) : 1;
+  const { expInLevel, expNeeded, progress: expProgress } = getLevelProgress(
+    character.totalExp,
+    character.level,
+  );
 
   return (
     <div
@@ -89,10 +96,22 @@ export function CharacterCard({ character }: CharacterCardProps) {
 
       {/* アクションボタン（キャラクター詳細への導線） */}
       <button
+        type="button"
+        data-testid="character-detail-button"
+        onClick={() => setIsDetailOpen(true)}
         className="mt-space-5 w-full border border-cream-line bg-card text-[#8a7338] text-base font-bold p-[11px] rounded-[10px] cursor-pointer font-sans transition-colors duration-fast hover:bg-cream-soft"
       >
         {"\u30AD\u30E3\u30E9\u30AF\u30BF\u30FC\u8A73\u7D30"}
       </button>
+
+      {/* \u30AD\u30E3\u30E9\u30AF\u30BF\u30FC\u8A73\u7D30\u30E2\u30FC\u30C0\u30EB\uFF08GitHub\u6D3B\u52D5\u306E\u5185\u8A33\u3092\u8868\u793A\uFF09 */}
+      {isDetailOpen && (
+        <CharacterDetailModal
+          character={character}
+          summary={summary ?? null}
+          onClose={() => setIsDetailOpen(false)}
+        />
+      )}
     </div>
   );
 }
@@ -127,20 +146,4 @@ function StatRow({
       </span>
     </div>
   );
-}
-
-/**
- * 指定したレベルに到達するのに必要な累計 EXP を推定する。
- * レベル計算式 level = round(A * ln(exp + B) + C) の逆関数で、
- * exp = e^((level - C) / A) - B として求めている。
- */
-function estimateExpForLevel(level: number): number {
-  const { A, B, C } = LEVEL_CONSTANTS;
-
-  // レベル1以下は必要 EXP 0 とする
-  if (level <= 1) return 0;
-
-  // 逆関数で EXP を逆算し、負値を避けて丸める
-  const exp = Math.exp((level - C) / A) - B;
-  return Math.max(0, Math.round(exp));
 }

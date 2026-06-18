@@ -23,26 +23,14 @@ interface SidebarProps {
 }
 
 // ナビ項目のキー。アクティブ判定に使う
-export type NavKey =
-  | "home"
-  | "char"
-  | "village"
-  | "quest"
-  | "ach"
-  | "rank"
-  | "guild"
-  | "settings";
+export type NavKey = "home" | "village" | "rank";
 
-// 遷移先を持つナビ項目の定義。実装済みの画面だけ to を設定し、
-// 未実装の項目は soon（準備中）として非活性表示にする
+// ナビ項目の定義。実装済みの画面のみを並べる
 interface NavItem {
   key: NavKey;
   label: string;
   path: string;
-  /** 遷移先パス。未実装画面は undefined（準備中）。 */
-  to?: "/dashboard" | "/village" | "/ranking";
-  /** 未実装で準備中の項目（クリック不可・soon バッジ表示）。 */
-  soon?: boolean;
+  to: "/dashboard" | "/village" | "/ranking";
 }
 
 // サイドバーのナビ項目定義（ラベル・アイコンの SVG パス・遷移先）
@@ -54,46 +42,16 @@ const NAV_ITEMS: NavItem[] = [
     to: "/dashboard",
   },
   {
-    key: "char",
-    label: "キャラクター",
-    path: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",
-    soon: true,
-  },
-  {
     key: "village",
     label: "村の様子",
     path: "M4 21V9l8-5 8 5v12H4zM9 21v-6h6v6",
     to: "/village",
   },
   {
-    key: "quest",
-    label: "クエスト",
-    path: "M6 3h9l3 3v15H6zM9 8h6M9 12h6M9 16h4",
-    soon: true,
-  },
-  {
-    key: "ach",
-    label: "実績",
-    path: "M12 2l2.6 5.6 6 .8-4.4 4.2 1.1 6L12 16l-5.3 2.6 1.1-6L3.4 8.4l6-.8z",
-    soon: true,
-  },
-  {
     key: "rank",
     label: "ランキング",
     path: "M4 20V10M10 20V4M16 20v-8M22 20H2",
     to: "/ranking",
-  },
-  {
-    key: "guild",
-    label: "ギルド",
-    path: "M12 3l8 3v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z",
-    soon: true,
-  },
-  {
-    key: "settings",
-    label: "設定",
-    path: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM19 12l2 1-2 4-2-1M5 12l-2 1 2 4 2-1M12 3v3M12 18v3",
-    soon: true,
   },
 ];
 
@@ -108,16 +66,11 @@ export function Sidebar({
 }: SidebarProps) {
   const navigate = useNavigate();
 
-  // ナビ項目クリック時の処理。遷移先があれば遷移し、ドロワーは閉じる
+  // ナビ項目クリック時の処理。対象画面へ遷移し、ドロワーを閉じる
   const handleNavClick = (item: NavItem) => (e: React.MouseEvent) => {
     e.preventDefault();
-    // 準備中の項目は何もしない（ドロワーも閉じない）
-    if (item.soon) return;
     onNavigate?.();
-    // 実装済みの画面だけ遷移する
-    if (item.to) {
-      navigate({ to: item.to });
-    }
+    navigate({ to: item.to });
   };
 
   return (
@@ -141,20 +94,13 @@ export function Sidebar({
       <nav className="sidebar-nav">
         {NAV_ITEMS.map((item) => {
           const isActive = item.key === activeKey;
-          // 準備中の項目は非活性表示（半透明・クリック不可）にする
-          const className = isActive
-            ? "sidebar-link is-active"
-            : item.soon
-              ? "sidebar-link opacity-40 cursor-default"
-              : "sidebar-link";
           return (
             <a
               key={item.key}
               href="#"
               onClick={handleNavClick(item)}
-              className={className}
-              title={item.soon ? `${item.label}（準備中）` : item.label}
-              aria-disabled={item.soon ? true : undefined}
+              className={isActive ? "sidebar-link is-active" : "sidebar-link"}
+              title={item.label}
             >
               <svg
                 viewBox="0 0 24 24"
@@ -170,12 +116,6 @@ export function Sidebar({
                 <path d={item.path} />
               </svg>
               <span className="sidebar-label">{item.label}</span>
-              {/* 準備中バッジ */}
-              {item.soon && (
-                <span className="sidebar-label ml-auto text-[10px] font-bold uppercase tracking-[0.4px] text-[#8b97a3] bg-[#3a4753] rounded-[5px] px-[6px] py-[1px] leading-[1.4]">
-                  soon
-                </span>
-              )}
             </a>
           );
         })}
