@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { triggerRefresh, fetchSyncStatus } from "../api/activities.api";
+import { trackEvent } from "../../../lib/analytics";
 
 // 同期完了を待つためのポーリング間隔と最大回数（約60秒で打ち切り）
 const POLL_INTERVAL = 1500;
@@ -37,6 +38,9 @@ export function useRefresh() {
       queryClient.invalidateQueries({ queryKey: ["character"] }),
       queryClient.invalidateQueries({ queryKey: ["village"] }),
     ]);
+
+    // 手動同期を計測
+    trackEvent("sync");
   }, [queryClient]);
 
   return { refresh };

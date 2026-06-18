@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { setToken } from "../../../lib/auth";
+import { trackEvent } from "../../../lib/analytics";
 
 /**
  * GitHub OAuth 認証後のコールバックページ。
@@ -18,6 +19,8 @@ export function AuthCallbackPage() {
     if (token) {
       // トークンがあれば保存してダッシュボードへ
       setToken(token);
+      // ログイン成功を計測
+      trackEvent("login", { method: "github" });
       navigate({ to: "/dashboard" });
     } else {
       // トークンが無ければログイン画面へ戻す

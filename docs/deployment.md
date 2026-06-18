@@ -116,8 +116,9 @@ TypeScript ソースのまま参照する構成のため、**本番も `tsx` で
    - **Build command**: `pnpm install && pnpm --filter @github-rpg/web build`
    - **Build output directory**: `apps/web/dist`
    - **Root directory**: リポジトリルート（モノレポのため）
-3. 環境変数:
+3. 環境変数（いずれもビルド時にバンドルへ埋め込まれるため、ビルド前に設定）:
    - `VITE_API_URL` = Railway の API 公開URL（例 `https://<api>.up.railway.app`）
+   - `VITE_GA_ID`（任意）= Google Analytics の測定ID（`G-XXXXXXXXXX`）。未設定なら計測は無効（GAスクリプトを読み込まない）
 4. デプロイ後、発行された Pages のURLを Railway 側の `FRONTEND_URL` に設定（CORS 許可のため）
 
 ---

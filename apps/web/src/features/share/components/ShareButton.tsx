@@ -1,5 +1,6 @@
 import type { Character, Village } from "@github-rpg/shared";
 import { useShareText } from "../hooks/useShareText";
+import { trackEvent } from "../../../lib/analytics";
 
 interface ShareButtonProps {
   character: Character | null;
@@ -13,9 +14,15 @@ interface ShareButtonProps {
 export function ShareButton({ character, village }: ShareButtonProps) {
   const { openShare } = useShareText({ character, village });
 
+  // シェアクリックを計測してから共有ダイアログを開く（SNS拡散の指標）
+  const handleShare = () => {
+    trackEvent("share", { method: "twitter" });
+    openShare();
+  };
+
   return (
     <button
-      onClick={openShare}
+      onClick={handleShare}
       data-testid="share-button"
       className="inline-flex items-center gap-[7px] border border-cream-line bg-cream-soft text-[#876f38] text-base font-bold py-[7px] px-space-5 rounded-md cursor-pointer font-sans transition-colors duration-fast hover:bg-[#f1e8d2]"
     >
