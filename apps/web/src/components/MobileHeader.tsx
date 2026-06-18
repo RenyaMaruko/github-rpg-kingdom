@@ -41,7 +41,7 @@ export function MobileHeader({ onMenuClick }: MobileHeaderProps) {
           <path d="M12 2l1.2 2.2L12 5l-1.2-.8L12 2z" />
         </svg>
       </span>
-      <b className="mobile-header-title">GitHub RPG Kingdom</b>
+      <b className="mobile-header-title">GitHub Kingdom</b>
     </header>
   );
 }

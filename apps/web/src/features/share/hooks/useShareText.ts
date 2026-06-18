@@ -3,7 +3,7 @@ import { JOB_DISPLAY_NAMES_JA } from "@github-rpg/shared";
 
 // シェアテキストに添えるサービスURLとハッシュタグ
 const SERVICE_URL = "https://github-rpg-kingdom.com";
-const HASHTAG = "#GitHubRPGKingdom";
+const HASHTAG = "#GitHubKingdom";
 
 export interface ShareTextParams {
   character: Character | null;
@@ -34,7 +34,7 @@ export function generateShareText(params: ShareTextParams): string {
   const characterLine = parts.length > 0 ? parts.join(" / ") : "Adventure started!";
 
   const text = [
-    `My GitHub RPG Kingdom: ${characterLine}`,
+    `My GitHub Kingdom: ${characterLine}`,
     "",
     `${HASHTAG}`,
     SERVICE_URL,

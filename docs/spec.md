@@ -1,4 +1,4 @@
-# GitHub RPG Kingdom
+# GitHub Kingdom
 
 ## 概要
 

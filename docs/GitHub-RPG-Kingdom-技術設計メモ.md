@@ -1,4 +1,4 @@
-# GitHub RPG Kingdom - 技術設計メモ
+# GitHub Kingdom - 技術設計メモ
 
 ## GitHub連携方式について
 

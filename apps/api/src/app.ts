@@ -37,7 +37,7 @@ export function createApp() {
   );
 
   // ヘルスチェック兼ルートエンドポイント
-  app.get("/", (c) => c.json({ message: "GitHub RPG Kingdom API" }));
+  app.get("/", (c) => c.json({ message: "GitHub Kingdom API" }));
 
   // feature 間の依存はこのコンポジションルートで配線する。
   // activities ルートには同期完了後の処理をコールバックとして渡し、

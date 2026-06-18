@@ -86,7 +86,7 @@ export function Sidebar({
         <b className="sidebar-brand-text text-white font-bold text-lg leading-[1.2] tracking-[0.2px]">
           GitHub
           <br />
-          RPG Kingdom
+          Kingdom
         </b>
       </div>
 

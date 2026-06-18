@@ -65,12 +65,12 @@ describe("generateShareText", () => {
     expect(text).toContain("https://github-rpg-kingdom.com");
   });
 
-  it("includes the hashtag #GitHubRPGKingdom", () => {
+  it("includes the hashtag #GitHubKingdom", () => {
     const text = generateShareText({
       character: mockCharacter,
       village: mockVillage,
     });
-    expect(text).toContain("#GitHubRPGKingdom");
+    expect(text).toContain("#GitHubKingdom");
   });
 
   it("handles null character gracefully", () => {
@@ -79,7 +79,7 @@ describe("generateShareText", () => {
       village: mockVillage,
     });
     expect(text).toContain("Village Lv5");
-    expect(text).toContain("#GitHubRPGKingdom");
+    expect(text).toContain("#GitHubKingdom");
     expect(text).toContain("https://github-rpg-kingdom.com");
     // Should not crash
     expect(typeof text).toBe("string");
@@ -91,7 +91,7 @@ describe("generateShareText", () => {
       village: null,
     });
     expect(text).toContain("Lv35");
-    expect(text).toContain("#GitHubRPGKingdom");
+    expect(text).toContain("#GitHubKingdom");
     expect(text).toContain("https://github-rpg-kingdom.com");
   });
 
@@ -100,7 +100,7 @@ describe("generateShareText", () => {
       character: null,
       village: null,
     });
-    expect(text).toContain("#GitHubRPGKingdom");
+    expect(text).toContain("#GitHubKingdom");
     expect(text).toContain("https://github-rpg-kingdom.com");
     expect(text).toContain("Adventure started!");
   });
@@ -171,7 +171,7 @@ describe("generateShareUrl", () => {
     });
     // URL should contain encoded version of the share text
     expect(url).toContain("Lv35");
-    expect(url).toContain("GitHubRPGKingdom");
+    expect(url).toContain("GitHubKingdom");
   });
 
   it("produces a decodable URL", () => {
@@ -185,7 +185,7 @@ describe("generateShareUrl", () => {
     );
     const decoded = decodeURIComponent(textParam);
     expect(decoded).toContain("Lv35");
-    expect(decoded).toContain("#GitHubRPGKingdom");
+    expect(decoded).toContain("#GitHubKingdom");
     expect(decoded).toContain("https://github-rpg-kingdom.com");
   });
 });

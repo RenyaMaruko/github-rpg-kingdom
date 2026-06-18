@@ -1,4 +1,4 @@
-# GitHub RPG Kingdom - MVP アーキテクチャ設計
+# GitHub Kingdom - MVP アーキテクチャ設計
 
 ## 概要
 

@@ -14,7 +14,7 @@ export function LoginPage() {
     <div className="flex min-h-screen flex-col items-center justify-center bg-bg font-sans">
       <div className="w-[90%] max-w-[400px] rounded-card border border-line bg-card p-[40px] text-center shadow-card">
         <h1 className="mb-[8px] text-2xl font-black text-ink">
-          GitHub RPG Kingdom
+          GitHub Kingdom
         </h1>
         <p className="mb-[32px] text-base text-ink-soft">
           GitHub の活動を RPG として可視化しよう

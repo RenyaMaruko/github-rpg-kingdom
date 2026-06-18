@@ -1,4 +1,4 @@
-# GitHub RPG Kingdom Design System
+# GitHub Kingdom Design System
 
 ## Overview
 

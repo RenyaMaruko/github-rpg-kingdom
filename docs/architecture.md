@@ -1,4 +1,4 @@
-# GitHub RPG Kingdom アーキテクチャ設計書
+# GitHub Kingdom アーキテクチャ設計書
 
 ## 概要
 

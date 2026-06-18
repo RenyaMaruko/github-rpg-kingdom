@@ -115,7 +115,7 @@ export function LandingPage() {
           data-testid="landing-title"
           className="mb-space-4 text-4xl font-black leading-[1.2] tracking-[0.3px] text-ink"
         >
-          GitHub RPG Kingdom
+          GitHub Kingdom
         </h1>
         <p
           data-testid="landing-description"
@@ -160,7 +160,7 @@ export function LandingPage() {
 
       {/* フッター */}
       <footer className="px-space-10 py-space-10 text-center text-[12px] text-muted">
-        GitHub RPG Kingdom - Turn your code into an adventure
+        GitHub Kingdom - Turn your code into an adventure
       </footer>
     </div>
   );
