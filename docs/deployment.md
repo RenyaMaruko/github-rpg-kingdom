@@ -2,20 +2,72 @@
 
 本番構成（フロントとバックを分離デプロイ）。
 
-| 対象 | デプロイ先 |
-| --- | --- |
-| フロントエンド (Vite SPA) | **Cloudflare Pages** |
-| バックエンド (Hono / Node) | **Railway** |
-| データベース (PostgreSQL) | **Railway**（同一プロジェクト内に追加） |
+| 対象 | デプロイ先 | 本番URL |
+| --- | --- | --- |
+| フロントエンド (Vite SPA) | **Cloudflare Workers**（静的アセット配信） | https://github-rpg-kingdom.unkuncunk.workers.dev |
+| バックエンド (Hono / Node) | **Railway** | https://github-rpg-kingdom-production.up.railway.app |
+| データベース (PostgreSQL) | **Railway**（同一プロジェクト内） | （内部接続） |
 
 このリポジトリはモノレポ（pnpm + Turborepo）で、ワークスペースパッケージを
 TypeScript ソースのまま参照する構成のため、**本番も `tsx` でソースを直接起動**する。
-（`node dist/...` での起動はワークスペース解決の都合で行わない）
+（`node dist/...` での起動はワークスペース解決の都合で行わない。`tsx` は api/db の dependencies に配置済み）
 
-ルートの `railway.json` がビルド・起動を定義している:
-- ビルド: なし（tsx 起動のためコンパイル不要）
-- 起動: `pnpm db:migrate && pnpm --filter @github-rpg/api start`
-  - 起動のたびに未適用マイグレーションを自動反映してから API を立ち上げる
+---
+
+## 本番ネットワーク構成
+
+```
+                 ┌─────────────────────────────┐
+                 │     ユーザーのブラウザ        │
+                 └───────────┬─────────────────┘
+                  ① 画面表示  │        ② API 呼び出し（fetch + JWT）
+                  （静的SPA）  │           CORS: FRONTEND_URL で許可
+              ┌──────────────▼──────────┐   │
+              │  Cloudflare Workers       │   │
+              │  （Vite SPA 静的配信）     │   │
+              │  *.workers.dev            │   │
+              │  wrangler.jsonc:          │   │
+              │   assets=apps/web/dist    │   │
+              │   SPAフォールバック         │   │
+              └───────────────────────────┘   │
+                  VITE_API_URL で API先を指定 ─┘
+                                                │
+                                   ┌────────────▼─────────────┐
+                                   │  Railway: Hono API (Node)  │
+                                   │  *.up.railway.app          │
+                                   │  tsx でソース直接起動        │
+                                   └─────┬───────────────┬──────┘
+                          ③ Drizzle ORM  │               │  ④ GitHub 連携
+                          （内部接続）     │               │（OAuth/GraphQL/REST）
+                          ┌──────────────▼───┐    ┌──────▼──────────────────┐
+                          │ Railway: PostgreSQL│    │ GitHub OAuth / API (外部) │
+                          │ DATABASE_URL       │    │ 認可・活動データ取得        │
+                          └────────────────────┘    └─────────────────────────┘
+```
+
+### ログイン（GitHub OAuth）の流れ
+1. ブラウザがフロントから API の認可開始エンドポイントへ → API が GitHub 認可画面URLを返す
+2. GitHub が `GITHUB_CALLBACK_URL`（= `<API>/auth/callback`）へリダイレクト
+3. API が code をトークンに交換し、アクセストークンを暗号化して DB 保存・JWT を発行
+4. API が `${FRONTEND_URL}/auth/callback?token=...` へリダイレクトしてブラウザに JWT を渡す
+5. 以降ブラウザは JWT を `Authorization: Bearer` で API を呼ぶ
+
+### 接続に関わる環境変数の対応
+- フロント → API: `VITE_API_URL`（ビルド時にバンドルへ埋め込み）
+- API の CORS 許可 & ログイン後リダイレクト先: `FRONTEND_URL`
+- OAuth コールバック先（API側）: `GITHUB_CALLBACK_URL = <API>/auth/callback`
+- DB 接続: `DATABASE_URL`（Railway の Postgres を `${{Postgres.DATABASE_URL}}` で参照）
+
+---
+
+## ビルド・起動コマンド（Railway ダッシュボード設定）
+
+- **Builder**: Railpack（デフォルト）／**Root Directory**: 空（リポジトリ直下）／**Branch**: `main`
+- **Build Command**: `pnpm --filter @github-rpg/api build`
+- **Pre-deploy step**: `pnpm db:migrate`（デプロイ毎に未適用マイグレーションを反映）
+- **Start Command**: `pnpm --filter @github-rpg/api start`（= `tsx src/index.ts`）
+
+> リポジトリ直下の `railway.json` にも同等の定義があるが、現状は Railway ダッシュボード側の設定で運用している。
 
 ---
 
