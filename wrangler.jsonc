@@ -1,0 +1,11 @@
+{
+  // Cloudflare（Workers の静的アセット配信）でフロントエンド SPA を配信するための設定。
+  // ビルド済みの apps/web/dist を静的アセットとして配信し、
+  // クライアントサイドルーティングのため未一致パスは index.html に返す（SPA フォールバック）。
+  "name": "github-rpg-kingdom",
+  "compatibility_date": "2026-06-01",
+  "assets": {
+    "directory": "./apps/web/dist",
+    "not_found_handling": "single-page-application"
+  }
+}
