@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import type { RankingEntry, RankingMetric } from "@github-rpg/shared";
 import { jobLabel } from "../utils/metrics";
 import { Avatar } from "./Avatar";
@@ -7,6 +8,9 @@ import { Avatar } from "./Avatar";
  * ヘッダー（順位・冒険者・レベル・村Lv・連続記録）と各行を表示する。
  * 選択中の指標の列を強調し、自分の行はハイライト（YOU タグ付き）する。
  *
+ * 行数が多い場合は最初は一定数だけ表示し、「もっと見る」で段階的に追加表示する。
+ * （データは全件取得済みなのでクライアント側で表示件数を増やすだけ）
+ *
  * 表彰台に出した上位3名を除いた4位以下を rows として受け取る前提だが、
  * ユーザーが少ない場合は全件渡されても破綻しない。
  */
@@ -14,6 +18,9 @@ interface RankingTableProps {
   rows: RankingEntry[];
   metric: RankingMetric;
 }
+
+// 初期表示件数と「もっと見る」1回あたりの追加件数
+const PAGE_SIZE = 10;
 
 // 数値セル。指標が一致する列は ink（強調）、それ以外は ink-soft（控えめ）にする
 function NumCell({
@@ -37,6 +44,16 @@ function NumCell({
 }
 
 export function RankingTable({ rows, metric }: RankingTableProps) {
+  // 現在の表示件数。指標を切り替えたら初期件数に戻す
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [metric]);
+
+  // 表示する行と、まだ隠れている残り件数
+  const visibleRows = rows.slice(0, visibleCount);
+  const remaining = rows.length - visibleRows.length;
+
   // ヘッダー列ラベルの強調判定用ヘルパー
   const headClass = (col: RankingMetric) =>
     `text-right text-sm font-extrabold tracking-[0.5px] uppercase ${
@@ -58,8 +75,8 @@ export function RankingTable({ rows, metric }: RankingTableProps) {
         <div className={headClass("streak")}>連続</div>
       </div>
 
-      {/* 各行 */}
-      {rows.map((entry) => (
+      {/* 各行（表示件数分だけ描画する） */}
+      {visibleRows.map((entry) => (
         <div
           key={entry.username}
           data-testid={`ranking-row-${entry.username}`}
@@ -122,6 +139,20 @@ export function RankingTable({ rows, metric }: RankingTableProps) {
           </NumCell>
         </div>
       ))}
+
+      {/* フッター: まだ隠れている行があれば「もっと見る」で追加表示する */}
+      {remaining > 0 && (
+        <div className="p-space-3 text-center border-t border-line">
+          <button
+            type="button"
+            data-testid="ranking-show-more"
+            onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+            className="border border-cream-line bg-card text-[#8a7338] font-bold text-sm rounded-[9px] px-space-6 py-space-3 cursor-pointer transition-colors duration-fast hover:bg-cream-soft"
+          >
+            もっと見る（残り{remaining}件）
+          </button>
+        </div>
+      )}
     </div>
   );
 }
